@@ -37,8 +37,10 @@ public class AnaliseVinho extends BaseEntity {
     private String localRef;
 
 
+    // Texto e nao enum nativo do MySQL, para se poderem juntar fases sem mexer na coluna.
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 10)
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.VARCHAR)
+    @Column(nullable = false, length = 20)
     private CategoriaVinho categoria = CategoriaVinho.MOSTO;
 
     @Column(length = 160)

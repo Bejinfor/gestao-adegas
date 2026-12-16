@@ -6,7 +6,7 @@
 
 <div class="container">
     <h3 class="mb-1">Nova análise ao vinho</h3>
-    <p class="text-muted">Transversal a qualquer fase. Escolha a adega ou o armazém e o vinho (mosto ou a granel); vê onde está e em que
+    <p class="text-muted">Transversal a qualquer fase. Escolha a adega ou o armazém e o vinho (mosto, a granel ou engarrafado); vê onde está e em que
         quantidades. Faça o <strong>upload do PDF da análise</strong>. Pode registar várias ao longo do tempo.</p>
 
     <div class="card shadow-sm"><div class="card-body">
@@ -39,7 +39,7 @@
 
             <div class="col-12">
                 <label class="form-label">Talha / depósito a analisar *</label>
-                <div class="form-text mt-0 mb-1">Escolha uma talha ou um depósito. A análise fica registada só para esse recipiente, com a fase em que o vinho lá está.</div>
+                <div class="form-text mt-0 mb-1">Escolha uma talha, um depósito/cuba ou um contentor de vinho engarrafado. A análise fica registada só para esse recipiente, com a fase em que o vinho lá está.</div>
                 <div class="border rounded p-2" id="recip-box"><span class="text-muted small">Escolha o local.</span></div>
             </div>
 
@@ -129,7 +129,11 @@
                     });
                 });
             });
-            recsVisiveis.sort(function (a, b) { return a.local.localeCompare(b.local, 'pt', { numeric: true }); });
+            // Os que parecem vazios vão para o fim da lista.
+            recsVisiveis.sort(function (a, b) {
+                var va = a.vinho === SEM_VINHO ? 1 : 0, vb = b.vinho === SEM_VINHO ? 1 : 0;
+                return va - vb || a.local.localeCompare(b.local, 'pt', { numeric: true });
+            });
         }
         if (!recsVisiveis.length) {
             box.innerHTML = '<span class="text-muted small">' + (adega ? 'Sem talhas/depósitos com vinho neste local.' : 'Escolha o local.') + '</span>';
@@ -137,11 +141,12 @@
         }
         box.innerHTML = recsVisiveis.map(function (r, i) {
             var id = 'rec-' + i;
-            var badge = r.cat === 'GRANEL' ? 'bg-danger-subtle text-danger-emphasis' : 'bg-warning-subtle text-warning-emphasis';
+            var badge = { GRANEL: 'bg-danger-subtle text-danger-emphasis', GARRAFA: 'bg-success-subtle text-success-emphasis' }[r.cat]
+                || 'bg-warning-subtle text-warning-emphasis';
             return '<div class="form-check py-1">'
                 + '<input class="form-check-input" type="radio" name="recip-radio" id="' + id + '" value="' + i + '" onchange="selecionarRecipiente()">'
                 + '<label class="form-check-label" for="' + id + '">'
-                + '<strong>' + esc(r.local) + '</strong> — ' + esc(r.litros) + ' L · ' + esc(r.vinho) + ' '
+                + '<strong>' + esc(r.local) + '</strong> — ' + esc(quantidade(r)) + ' · ' + esc(r.vinho) + ' '
                 + '<span class="badge ' + badge + '">' + esc(nomesFase[r.cat] || r.cat) + '</span> '
                 + '<span class="text-muted small">(' + esc(r.codigo) + ')</span>'
                 + '</label></div>';
@@ -151,6 +156,8 @@
             selecionarRecipiente();
         }
     }
+    const SEM_VINHO = 'Sem vinho registado';
+    function quantidade(r) { return r.quantidade || (r.litros + ' L'); }
     function limparEscolha() {
         document.getElementById('vinhoNome').value = '';
         document.getElementById('recipientesDescricao').value = '';
@@ -162,7 +169,7 @@
         const r = recsVisiveis[parseInt(sel.value)];
         document.getElementById('vinhoNome').value = r.vinho;
         document.getElementById('categoria').value = r.cat;
-        document.getElementById('recipientesDescricao').value = r.local + ': ' + r.litros + ' L (' + r.codigo + ')';
+        document.getElementById('recipientesDescricao').value = r.local + ': ' + quantidade(r) + ' (' + r.codigo + ')';
     }
 
     document.addEventListener('DOMContentLoaded', function () {

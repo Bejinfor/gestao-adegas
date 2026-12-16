@@ -123,7 +123,7 @@ public class AnaliseVinhoController {
 
     private void preencherOpcoes(Model model) {
         model.addAttribute("categorias", CategoriaVinho.values());
-        model.addAttribute("dadosPorCategoria", localizacaoService.dadosPorCategoria());
+        model.addAttribute("dadosPorCategoria", localizacaoService.dadosParaAnalises());
         Map<String, String> nomesFase = new LinkedHashMap<>();
         for (CategoriaVinho c : CategoriaVinho.values()) nomesFase.put(c.name(), c.getDescricao());
         model.addAttribute("nomesFase", nomesFase);

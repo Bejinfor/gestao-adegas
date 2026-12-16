@@ -10,6 +10,7 @@ import pt.acv.adega.fichas.AdegaRepository;
 import pt.acv.adega.fichas.ArmazemRepository;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Tratamentos enológicos — transversal a qualquer fase. Escolhe-se a adega, o
@@ -82,7 +83,7 @@ public class TratamentoEnologicoController {
     }
 
     private void preencherOpcoes(Model model) {
-        model.addAttribute("categorias", CategoriaVinho.values());
+        model.addAttribute("categorias", List.of(CategoriaVinho.MOSTO, CategoriaVinho.GRANEL));
         model.addAttribute("dadosPorCategoria", localizacaoService.dadosPorCategoria());
     }
 
