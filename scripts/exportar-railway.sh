@@ -8,12 +8,14 @@
 #   ./scripts/exportar-railway.sh            (pergunta o endereço)
 #
 # O MYSQL_PUBLIC_URL está no Railway: serviço MySQL -> Variables.
-# Precisa do "mysqldump" (pacote mysql-client) OU do Docker.
+# Precisa do "mysqldump" do MySQL (pacote mysql-client) OU do Docker.
+# O do MariaDB (ex.: XAMPP) não entra no MySQL 8/9 do Railway; com o Docker
+# pode escolher-se a versão igual à do Railway: IMAGEM_MYSQL=mysql:9.4
 
 set -euo pipefail
 
 PASTA_DESTINO="${PASTA_DESTINO:-backups}"
-IMAGEM_MYSQL="mysql:8.0"
+IMAGEM_MYSQL="${IMAGEM_MYSQL:-mysql:8.4}"
 
 erro() { echo "ERRO: $*" >&2; exit 1; }
 
@@ -37,9 +39,18 @@ DB_PORT="${BASH_REMATCH[4]}"
 DB_NAME="${BASH_REMATCH[5]}"
 
 # ---- 2. Ferramenta: mysqldump local ou Docker ----
+tem_docker() { command -v docker >/dev/null 2>&1; }
 if command -v mysqldump >/dev/null 2>&1 && command -v mysql >/dev/null 2>&1; then
     MODO="local"
-elif command -v docker >/dev/null 2>&1; then
+    if mysqldump --version 2>/dev/null | grep -qi mariadb; then
+        if tem_docker; then
+            MODO="docker"   # o cliente MariaDB não autentica no MySQL 8/9
+        else
+            echo "AVISO: o mysqldump instalado é do MariaDB (ex.: XAMPP) e pode não conseguir entrar no MySQL do Railway."
+            echo "       Se falhar, corra este script na VPS (sudo apt install mysql-client) ou instale o Docker."
+        fi
+    fi
+elif tem_docker; then
     MODO="docker"
 else
     erro "não encontrei o mysqldump nem o Docker. Na VPS (Ubuntu): sudo apt install mysql-client"
@@ -64,6 +75,8 @@ TABELAS=$(printf '%s\n' "$TABELAS" | tr -d '\r')   # o mysql do Windows acaba as
 N_TABELAS=$(printf '%s\n' "$TABELAS" | grep -c . || true)
 [ "$N_TABELAS" -gt 0 ] || erro "a base \"$DB_NAME\" não tem tabelas — endereço errado?"
 echo "Encontradas $N_TABELAS tabelas."
+VERSAO=$(correr mysql "${LIGACAO[@]}" -N -B -e "SELECT VERSION()" | tr -d '\r')
+echo "Versão do MySQL no Railway: $VERSAO (use na VPS esta versão ou mais recente)."
 
 # ---- 3. Exportar ----
 mkdir -p "$PASTA_DESTINO"
@@ -98,11 +111,14 @@ done <<< "$TABELAS"
 
 echo
 echo "Linhas por tabela na origem (para comparar depois da importação):"
+{
+echo "# Origem: $DB_HOST:$DB_PORT/$DB_NAME · MySQL $VERSAO · $(date '+%Y-%m-%d %H:%M')"
 while IFS= read -r t; do
     [ -z "$t" ] && continue
     n=$(correr mysql "${LIGACAO[@]}" -N -B -e "SELECT COUNT(*) FROM \`$DB_NAME\`.\`$t\`" | tr -d '\r')
     printf '  %-40s %s\n' "$t" "$n"
-done <<< "$TABELAS" | tee "${FICHEIRO%.sql.gz}.contagens.txt"
+done <<< "$TABELAS"
+} | tee "${FICHEIRO%.sql.gz}.contagens.txt"
 
 echo
 echo "OK — exportação completa: $FICHEIRO ($(du -h "$FICHEIRO" | cut -f1))"
