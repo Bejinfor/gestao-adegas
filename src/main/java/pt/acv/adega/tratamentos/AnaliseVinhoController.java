@@ -17,6 +17,8 @@ import pt.acv.adega.fichas.ArmazemRepository;
 
 import java.io.IOException;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Análises aos vinhos — funciona como os tratamentos enológicos (adega, vinho,
@@ -63,6 +65,7 @@ public class AnaliseVinhoController {
                           @RequestParam(value = "analiseFicheiro", required = false) MultipartFile analiseFicheiro,
                           Authentication auth, RedirectAttributes ra) {
         aplicarLocal(analise);
+        if (analise.getCategoria() == null) analise.setCategoria(CategoriaVinho.MOSTO);
         if (analise.getId() == null) {
             analise.setCodigo(codigoService.proximoCodigo(AnaliseVinho.PREFIXO));
             analise.setCriadoPor(auth.getName());
@@ -121,6 +124,9 @@ public class AnaliseVinhoController {
     private void preencherOpcoes(Model model) {
         model.addAttribute("categorias", CategoriaVinho.values());
         model.addAttribute("dadosPorCategoria", localizacaoService.dadosPorCategoria());
+        Map<String, String> nomesFase = new LinkedHashMap<>();
+        for (CategoriaVinho c : CategoriaVinho.values()) nomesFase.put(c.name(), c.getDescricao());
+        model.addAttribute("nomesFase", nomesFase);
     }
 
     /** Poe a adega ou o armazem a partir da referencia "ADEGA:id"/"ARMAZEM:id". */

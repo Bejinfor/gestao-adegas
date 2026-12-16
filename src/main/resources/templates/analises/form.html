@@ -14,10 +14,12 @@
             <input type="hidden" th:field="*{id}">
             <input type="hidden" th:field="*{vinhoNome}" id="vinhoNome">
             <input type="hidden" th:field="*{recipientesDescricao}" id="recipientesDescricao">
+            <input type="hidden" th:field="*{categoria}" id="categoria">
 
             <div class="col-md-4">
-                <label class="form-label">Fase do vinho *</label>
-                <select class="form-select" th:field="*{categoria}" id="cat" onchange="popularAdegas()">
+                <label class="form-label">Fase do vinho (filtro)</label>
+                <select class="form-select" id="cat" onchange="popularAdegas()">
+                    <option value="">— todas as fases —</option>
                     <option th:each="c : ${categorias}" th:value="${c}" th:text="${c.descricao}"></option>
                 </select>
             </div>
@@ -37,7 +39,7 @@
 
             <div class="col-12">
                 <label class="form-label">Talha / depósito a analisar *</label>
-                <div class="form-text mt-0 mb-1">Escolha uma talha ou um depósito. A análise fica registada só para esse recipiente.</div>
+                <div class="form-text mt-0 mb-1">Escolha uma talha ou um depósito. A análise fica registada só para esse recipiente, com a fase em que o vinho lá está.</div>
                 <div class="border rounded p-2" id="recip-box"><span class="text-muted small">Escolha o local.</span></div>
             </div>
 
@@ -66,58 +68,68 @@
 <div th:replace="~{fragments/layout :: scripts}"></div>
 <script th:inline="javascript">
     const dadosPorCategoria = /*[[${dadosPorCategoria}]]*/ {};
+    const nomesFase = /*[[${nomesFase}]]*/ {};
 
-    function dadosAtuais() {
-        const cat = document.getElementById('cat').value;
-        return dadosPorCategoria[cat] || { adegas: [], vinhosPorAdega: {}, recipientes: {} };
-    }
     function esc(t) { const d = document.createElement('div'); d.textContent = t == null ? '' : t; return d.innerHTML; }
 
-    function categoriaComDados(preferida) {
-        const tem = function (c) { return dadosPorCategoria[c] && dadosPorCategoria[c].adegas && dadosPorCategoria[c].adegas.length; };
-        if (tem(preferida)) return preferida;
-        for (const k in dadosPorCategoria) { if (tem(k)) return k; }
-        return preferida;
+    // Fases em jogo: a escolhida no filtro, ou todas.
+    function fases() {
+        const cat = document.getElementById('cat').value;
+        return cat ? [cat] : Object.keys(dadosPorCategoria);
     }
 
     function popularAdegas() {
-        const d = dadosAtuais();
+        const anterior = document.getElementById('sel-adega').value;
+        const nomes = {};
+        fases().forEach(function (c) {
+            ((dadosPorCategoria[c] || {}).adegas || []).forEach(function (a) { nomes[a.id] = a.nome; });
+        });
+        const ids = Object.keys(nomes).sort(function (a, b) { return nomes[a].localeCompare(nomes[b]); });
         const sel = document.getElementById('sel-adega');
         let h = '<option value="">— escolher local —</option>';
-        (d.adegas || []).forEach(function (a) { h += '<option value="' + a.id + '">' + esc(a.nome) + '</option>'; });
+        ids.forEach(function (id) { h += '<option value="' + esc(id) + '">' + esc(nomes[id]) + '</option>'; });
         sel.innerHTML = h;
+        if (ids.indexOf(anterior) >= 0) sel.value = anterior;
+        else if (ids.length === 1) sel.value = ids[0];
         const hint = document.getElementById('sel-hint');
-        if (hint) hint.textContent = (d.adegas && d.adegas.length)
-            ? '' : 'Sem vinhos nesta fase. Faça primeiro a moagem (mosto) ou tenha vinho a granel.';
+        if (hint) hint.textContent = ids.length ? '' : 'Não há talhas nem depósitos com vinho nesta fase.';
         popularVinhos();
     }
+    function vinhosDoLocal(adega) {
+        const out = [];
+        fases().forEach(function (c) {
+            (((dadosPorCategoria[c] || {}).vinhosPorAdega || {})[adega] || []).forEach(function (v) {
+                if (out.indexOf(v) < 0) out.push(v);
+            });
+        });
+        return out;
+    }
     function popularVinhos() {
-        const d = dadosAtuais();
         const adega = document.getElementById('sel-adega').value;
         const sel = document.getElementById('sel-vinho');
-        const lista = (adega && d.vinhosPorAdega[adega]) ? d.vinhosPorAdega[adega] : [];
         let h = '<option value="">— todos os vinhos —</option>';
-        lista.forEach(function (n) { h += '<option value="' + esc(n) + '">' + esc(n) + '</option>'; });
+        (adega ? vinhosDoLocal(adega) : []).forEach(function (n) { h += '<option value="' + esc(n) + '">' + esc(n) + '</option>'; });
         sel.innerHTML = h;
         mostrarRecipientes();
     }
-    // Recipientes visíveis: todos os do local, ou só os do vinho escolhido no filtro.
+    // Recipientes visíveis: todos os do local (nas fases em jogo), ou só os do vinho do filtro.
     let recsVisiveis = [];
     function mostrarRecipientes() {
-        const d = dadosAtuais();
         const adega = document.getElementById('sel-adega').value;
         const filtro = document.getElementById('sel-vinho').value;
         const box = document.getElementById('recip-box');
-        document.getElementById('vinhoNome').value = '';
-        document.getElementById('recipientesDescricao').value = '';
+        limparEscolha();
         recsVisiveis = [];
         if (adega) {
-            const vinhos = filtro ? [filtro] : (d.vinhosPorAdega[adega] || []);
-            vinhos.forEach(function (v) {
-                (d.recipientes[adega + '|' + v] || []).forEach(function (r) {
-                    recsVisiveis.push(Object.assign({ vinho: v }, r));
+            fases().forEach(function (c) {
+                const d = dadosPorCategoria[c] || {};
+                (filtro ? [filtro] : ((d.vinhosPorAdega || {})[adega] || [])).forEach(function (v) {
+                    ((d.recipientes || {})[adega + '|' + v] || []).forEach(function (r) {
+                        recsVisiveis.push(Object.assign({ vinho: v, cat: c }, r));
+                    });
                 });
             });
+            recsVisiveis.sort(function (a, b) { return a.local.localeCompare(b.local, 'pt', { numeric: true }); });
         }
         if (!recsVisiveis.length) {
             box.innerHTML = '<span class="text-muted small">' + (adega ? 'Sem talhas/depósitos com vinho neste local.' : 'Escolha o local.') + '</span>';
@@ -125,10 +137,12 @@
         }
         box.innerHTML = recsVisiveis.map(function (r, i) {
             var id = 'rec-' + i;
+            var badge = r.cat === 'GRANEL' ? 'bg-danger-subtle text-danger-emphasis' : 'bg-warning-subtle text-warning-emphasis';
             return '<div class="form-check py-1">'
                 + '<input class="form-check-input" type="radio" name="recip-radio" id="' + id + '" value="' + i + '" onchange="selecionarRecipiente()">'
                 + '<label class="form-check-label" for="' + id + '">'
                 + '<strong>' + esc(r.local) + '</strong> — ' + esc(r.litros) + ' L · ' + esc(r.vinho) + ' '
+                + '<span class="badge ' + badge + '">' + esc(nomesFase[r.cat] || r.cat) + '</span> '
                 + '<span class="text-muted small">(' + esc(r.codigo) + ')</span>'
                 + '</label></div>';
         }).join('');
@@ -137,21 +151,21 @@
             selecionarRecipiente();
         }
     }
+    function limparEscolha() {
+        document.getElementById('vinhoNome').value = '';
+        document.getElementById('recipientesDescricao').value = '';
+        document.getElementById('categoria').value = '';
+    }
     function selecionarRecipiente() {
         const sel = document.querySelector('input[name="recip-radio"]:checked');
-        if (!sel) {
-            document.getElementById('vinhoNome').value = '';
-            document.getElementById('recipientesDescricao').value = '';
-            return;
-        }
+        if (!sel) { limparEscolha(); return; }
         const r = recsVisiveis[parseInt(sel.value)];
         document.getElementById('vinhoNome').value = r.vinho;
+        document.getElementById('categoria').value = r.cat;
         document.getElementById('recipientesDescricao').value = r.local + ': ' + r.litros + ' L (' + r.codigo + ')';
     }
 
     document.addEventListener('DOMContentLoaded', function () {
-        const cat = document.getElementById('cat');
-        cat.value = categoriaComDados(cat.value);
         popularAdegas();
         document.querySelector('form').addEventListener('submit', function (ev) {
             if (!document.getElementById('recipientesDescricao').value) {
