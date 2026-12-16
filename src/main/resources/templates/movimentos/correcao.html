@@ -32,6 +32,7 @@
             Use quando os movimentos deixaram o volume errado (por exemplo, acima da capacidade). Indique quantos litros
             estão <strong>de facto</strong> no recipiente. As fichas de mosto/vinho lá dentro acompanham a correção
             (se houver várias, na mesma proporção) e fica registado no histórico: antes, depois, motivo e quem corrigiu.
+            Só o administrador pode corrigir volumes.
         </p>
         <form method="post" th:action="@{/movimentos/correcao/{t}/{id}(t=${tipo.name()},id=${id})}" class="row g-3"
               onsubmit="return confirm('Confirmar a correção do volume?');">

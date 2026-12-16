@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="pt">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="pt">
 <head th:replace="~{fragments/layout :: head('Talha')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
@@ -27,7 +27,7 @@
             </p>
         </div>
         <div class="d-flex gap-2">
-            <a th:href="@{/movimentos/correcao/TALHA/{id}(id=${talha.id})}" class="btn btn-sm"
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/movimentos/correcao/TALHA/{id}(id=${talha.id})}" class="btn btn-sm"
                th:classappend="${talha.excedeCapacidade} ? 'btn-danger' : 'btn-outline-warning'">
                 <i class="bi bi-sliders"></i> Corrigir volume
             </a>

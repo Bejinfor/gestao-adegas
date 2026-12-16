@@ -40,6 +40,8 @@ public class SecurityConfig {
                         "/produtos/engarrafados/saldo-inicial", "/produtos/engarrafados/*/editar").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/produtos/mostos/saldo-inicial", "/produtos/mostos/*/eliminar",
                         "/produtos/engarrafados/saldo-inicial", "/produtos/engarrafados/*/eliminar").hasRole("ADMIN")
+                // Correção de volume de talhas/depósitos: só admin.
+                .requestMatchers("/movimentos/correcao/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form
