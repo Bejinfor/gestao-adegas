@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-PT">
+<head th:replace="~{fragments/layout :: head('Correção de volume')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: mensagens}"></div>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+        <div>
+            <h3 class="mb-1"><i class="bi bi-sliders"></i> Corrigir volume · <span th:text="${nome}"></span></h3>
+            <p class="text-muted mb-0">
+                <span th:text="${local}"></span> ·
+                <strong th:text="${volume} + ' L'"></strong>
+                <span th:if="${capacidade != null}" th:text="'de ' + ${capacidade} + ' L'"></span>
+                <span th:if="${excesso != null}" class="badge bg-danger ms-1"
+                      th:text="'Excede a capacidade em ' + ${excesso} + ' L'"></span>
+            </p>
+        </div>
+        <div>
+            <a th:href="@{/movimentos/{t}/{id}(t=${tipo.name()},id=${id})}" class="btn btn-outline-info btn-sm">
+                <i class="bi bi-clock-history"></i> Histórico de movimentos
+            </a>
+            <a th:href="@{${voltarUrl}}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left"></i> Voltar
+            </a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-3"><div class="card-body">
+        <p class="text-muted small">
+            Use quando os movimentos deixaram o volume errado (por exemplo, acima da capacidade). Indique quantos litros
+            estão <strong>de facto</strong> no recipiente. As fichas de mosto/vinho lá dentro acompanham a correção
+            (se houver várias, na mesma proporção) e fica registado no histórico: antes, depois, motivo e quem corrigiu.
+        </p>
+        <form method="post" th:action="@{/movimentos/correcao/{t}/{id}(t=${tipo.name()},id=${id})}" class="row g-3"
+              onsubmit="return confirm('Confirmar a correção do volume?');">
+            <div class="col-md-3">
+                <label class="form-label">Volume atual (L)</label>
+                <input type="text" class="form-control" th:value="${volume}" disabled>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Volume correto (L) *</label>
+                <input type="number" step="0.01" min="0" name="volumeNovo" class="form-control" required
+                       th:value="${capacidade != null and excesso != null ? capacidade : ''}">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Motivo *</label>
+                <input type="text" name="motivo" class="form-control" maxlength="150" required
+                       placeholder="Ex.: medição real após trasfega; erro no movimento MVV-000012">
+            </div>
+            <div class="col-12">
+                <button class="btn text-white" style="background-color:#6b1f2a;" type="submit">
+                    <i class="bi bi-check-lg"></i> Corrigir volume
+                </button>
+            </div>
+        </form>
+    </div></div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white"><strong>Fichas lá dentro</strong></div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Código</th><th>Fase</th><th>Vinho</th><th class="text-end">Litros</th></tr></thead>
+                <tbody>
+                <tr th:each="m : ${conteudos}">
+                    <td><span class="codigo" th:text="${m.codigo}"></span></td>
+                    <td th:text="${m.estado.descricao}"></td>
+                    <td th:text="${m.vinhoNome ?: '—'}"></td>
+                    <td class="text-end" th:text="${m.litros} + ' L'"></td>
+                </tr>
+                <tr th:if="${conteudos.isEmpty()}">
+                    <td colspan="4" class="text-center text-muted py-3">Sem fichas de mosto/vinho — só o volume é corrigido.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white"><strong>Correções anteriores</strong></div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Data</th><th class="text-end">Diferença</th><th class="text-end">Ficou</th><th>Detalhe</th><th>Utilizador</th></tr></thead>
+                <tbody>
+                <tr th:each="c : ${correcoes}">
+                    <td class="text-nowrap" th:text="${#temporals.format(c.dataHora, 'dd/MM/yyyy HH:mm')}"></td>
+                    <td class="text-end text-nowrap" th:classappend="${c.quantidade.signum() < 0} ? 'text-danger' : 'text-success'"
+                        th:text="${(c.quantidade.signum() > 0 ? '+' : '') + c.quantidade + ' L'}"></td>
+                    <td class="text-end text-nowrap" th:text="${c.saldo} + ' L'"></td>
+                    <td class="small" th:text="${c.descricao}"></td>
+                    <td th:text="${c.utilizador ?: '—'}"></td>
+                </tr>
+                <tr th:if="${correcoes.isEmpty()}">
+                    <td colspan="5" class="text-center text-muted py-3">Ainda não houve correções neste recipiente.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

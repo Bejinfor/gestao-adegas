@@ -12,5 +12,7 @@ public interface MovimentoStockRepository extends JpaRepository<MovimentoStock, 
 
     List<MovimentoStock> findByLocalOrderByDataHoraDesc(String local);
 
+    List<MovimentoStock> findByOrigemOrderByDataHoraDesc(String origem);
+
     List<MovimentoStock> findTop300ByOrderByDataHoraDesc();
 }

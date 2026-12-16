@@ -27,7 +27,7 @@
                     <td th:text="${d.tipo}"></td>
                     <td th:text="${d.localizacao}"></td>
                     <td class="text-end" th:text="${d.capacidadeLitros}"></td>
-                    <td class="text-end" th:text="${d.volumeAtualLitros}"></td>
+                    <td class="text-end text-nowrap"><span th:text="${d.volumeAtualLitros}"></span><span th:if="${d.excedeCapacidade}" class="badge bg-danger ms-1" title="Volume acima da capacidade — use Corrigir volume">excede</span></td>
                     <td class="text-end" th:text="${d.disponivelLitros != null ? d.disponivelLitros : '—'}"></td>
                     <td class="small" style="max-width:320px;">
                         <span th:if="${conteudoResumo.get(d.id) != null}" th:text="${conteudoResumo.get(d.id)}"></span>
@@ -48,6 +48,8 @@
                             <i class="bi bi-printer"></i>
                         </a>
                         <a th:href="@{/movimentos/DEPOSITO/{id}(id=${d.id})}" class="btn btn-sm btn-outline-info" title="Histórico de movimentos"><i class="bi bi-clock-history"></i></a>
+                        <a th:href="@{/movimentos/correcao/DEPOSITO/{id}(id=${d.id})}" class="btn btn-sm"
+                           th:classappend="${d.excedeCapacidade} ? 'btn-danger' : 'btn-outline-warning'" title="Corrigir volume"><i class="bi bi-sliders"></i></a>
                         <a th:href="@{/fichas/depositos/{id}/editar(id=${d.id})}" class="btn btn-sm btn-outline-secondary">
                             <i class="bi bi-pencil"></i>
                         </a>

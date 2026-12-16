@@ -100,6 +100,12 @@ public class Deposito extends BaseEntity {
         return armazem != null ? "ARMAZEM" : "ADEGA";
     }
 
+    /** Volume acima da capacidade (pode acontecer com movimentos; corrige-se em "Corrigir volume"). */
+    @Transient
+    public boolean isExcedeCapacidade() {
+        return capacidadeLitros != null && volumeAtualLitros != null && volumeAtualLitros.compareTo(capacidadeLitros) > 0;
+    }
+
     /** Litros que ainda cabem (capacidade - volume atual). Vazio se nao houver capacidade definida. */
     @Transient
     public java.math.BigDecimal getDisponivelLitros() {

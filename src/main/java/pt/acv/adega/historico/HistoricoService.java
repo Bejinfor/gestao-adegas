@@ -59,6 +59,7 @@ public class HistoricoService {
     private final AnaliseVinhoRepository analiseRepo;
     private final ProcessoVindimaRepository vindimaRepo;
     private final PlaneamentoVinhoRepository planeamentoRepo;
+    private final pt.acv.adega.movimentos.MovimentoStockRepository movStockRepo;
 
     public HistoricoService(ProcessoMoagemRepository moagemRepo, ProcessoRemontagemRepository remontagemRepo,
                             ProcessoAtestoRepository atestoRepo, ProcessoMovimentoMostoRepository movMostoRepo,
@@ -74,7 +75,8 @@ public class HistoricoService {
                             ProcessoPassagemComercialRepository comercialRepo,
                             SaidaContentorRepository saidaRepo, TratamentoEnologicoRepository tratamentoRepo,
                             AnaliseVinhoRepository analiseRepo, ProcessoVindimaRepository vindimaRepo,
-                            PlaneamentoVinhoRepository planeamentoRepo) {
+                            PlaneamentoVinhoRepository planeamentoRepo,
+                            pt.acv.adega.movimentos.MovimentoStockRepository movStockRepo) {
         this.moagemRepo = moagemRepo;
         this.remontagemRepo = remontagemRepo;
         this.atestoRepo = atestoRepo;
@@ -95,6 +97,7 @@ public class HistoricoService {
         this.analiseRepo = analiseRepo;
         this.vindimaRepo = vindimaRepo;
         this.planeamentoRepo = planeamentoRepo;
+        this.movStockRepo = movStockRepo;
     }
 
     /** Todos os processos que o separador Historico conhece, pela ordem das fases. */
@@ -134,6 +137,8 @@ public class HistoricoService {
                 this::tratamento).comRotulos("Fase do vinho", "Recipientes", null, "Tratamento"));
         add(m, DescritorProcesso.simples("analise", "Análises aos vinhos", "Transversal", "bi-clipboard-pulse",
                 this::analise).comRotulos("Fase do vinho", "Recipientes", null, "Análise"));
+        add(m, DescritorProcesso.simples("correcao-volume", "Correções de volume", "Transversal", "bi-sliders",
+                this::correcaoVolume).comRotulos("Recipiente", "Diferença", "Ficou com", "Motivo / detalhe"));
         return m;
     }
 
@@ -459,6 +464,29 @@ public class HistoricoService {
                     .build());
         }
         return ordenar(out);
+    }
+
+    private List<LinhaHistorico> correcaoVolume() {
+        List<LinhaHistorico> out = new ArrayList<>();
+        for (pt.acv.adega.movimentos.MovimentoStock mv
+                : movStockRepo.findByOrigemOrderByDataHoraDesc(pt.acv.adega.movimentos.CorrecaoVolumeService.ORIGEM)) {
+            out.add(LinhaHistorico.de("COR-" + mv.getId(), mv.getDataHora() != null ? mv.getDataHora().toLocalDate() : null)
+                    .tipo(mv.getAlvoNome())
+                    .adega(mv.getLocal())
+                    .vinho(mv.getVinhoNome())
+                    .responsavel(mv.getUtilizador())
+                    .origem(comSinal(mv.getQuantidade()) + " L")
+                    .destino(texto(mv.getSaldo()) + " L")
+                    .detalhe(mv.getDescricao())
+                    .url("/movimentos/" + mv.getTipoAlvo().name() + "/" + mv.getAlvoId())
+                    .build());
+        }
+        return ordenar(out);
+    }
+
+    /** Litros com sinal (+/-) para as correcoes. */
+    private String comSinal(java.math.BigDecimal v) {
+        return (v != null && v.signum() > 0 ? "+" : "") + texto(v);
     }
 
     // ===================== auxiliares =====================

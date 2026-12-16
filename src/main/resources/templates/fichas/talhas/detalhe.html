@@ -19,6 +19,7 @@
                 <span th:if="${talha.capacidadeLitros != null}" th:text="'de ' + ${talha.capacidadeLitros} + ' L'"></span> ·
                 <span th:if="${talha.vazia}" class="badge bg-secondary">Vazia</span>
                 <span th:unless="${talha.vazia}" class="badge bg-success">Ocupada</span>
+                <span th:if="${talha.excedeCapacidade}" class="badge bg-danger">Excede a capacidade</span>
             </p>
             <p class="text-muted small mb-0"
                th:if="${talha.alturaCm != null or talha.diametroBocaCm != null}">
@@ -26,6 +27,10 @@
             </p>
         </div>
         <div class="d-flex gap-2">
+            <a th:href="@{/movimentos/correcao/TALHA/{id}(id=${talha.id})}" class="btn btn-sm"
+               th:classappend="${talha.excedeCapacidade} ? 'btn-danger' : 'btn-outline-warning'">
+                <i class="bi bi-sliders"></i> Corrigir volume
+            </a>
             <a th:href="@{/fichas/talhas/{id}/editar(id=${talha.id})}" class="btn btn-outline-secondary btn-sm">
                 <i class="bi bi-pencil"></i> Editar ficha
             </a>

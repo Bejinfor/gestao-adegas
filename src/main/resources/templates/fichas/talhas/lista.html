@@ -29,7 +29,7 @@
                     <td class="text-end" th:text="${t.capacidadeLitros}"></td>
                     <td class="text-end" th:text="${t.alturaCm != null ? t.alturaCm : '—'}"></td>
                     <td class="text-end" th:text="${t.diametroBocaCm != null ? t.diametroBocaCm : '—'}"></td>
-                    <td class="text-end" th:text="${t.volumeAtualLitros}"></td>
+                    <td class="text-end text-nowrap"><span th:text="${t.volumeAtualLitros}"></span><span th:if="${t.excedeCapacidade}" class="badge bg-danger ms-1" title="Volume acima da capacidade — use Corrigir volume">excede</span></td>
                     <td class="text-end" th:text="${t.disponivelLitros != null ? t.disponivelLitros : '—'}"></td>
                     <td class="small" style="max-width:320px;">
                         <span th:if="${conteudoResumo.get(t.id) != null}" th:text="${conteudoResumo.get(t.id)}"></span>
@@ -53,6 +53,8 @@
                             <i class="bi bi-printer"></i>
                         </a>
                         <a th:href="@{/movimentos/TALHA/{id}(id=${t.id})}" class="btn btn-sm btn-outline-info" title="Histórico de movimentos"><i class="bi bi-clock-history"></i></a>
+                        <a th:href="@{/movimentos/correcao/TALHA/{id}(id=${t.id})}" class="btn btn-sm"
+                           th:classappend="${t.excedeCapacidade} ? 'btn-danger' : 'btn-outline-warning'" title="Corrigir volume"><i class="bi bi-sliders"></i></a>
                         <a th:href="@{/fichas/talhas/{id}/editar(id=${t.id})}" class="btn btn-sm btn-outline-secondary">
                             <i class="bi bi-pencil"></i>
                         </a>
