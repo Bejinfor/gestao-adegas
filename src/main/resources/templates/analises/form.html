@@ -28,16 +28,17 @@
                 </select>
             </div>
             <div class="col-md-4">
-                <label class="form-label">Vinho *</label>
-                <select class="form-select" id="sel-vinho" onchange="mostrarRecipientes()" required>
-                    <option value="">— escolher vinho —</option>
+                <label class="form-label">Vinho (filtro)</label>
+                <select class="form-select" id="sel-vinho" onchange="mostrarRecipientes()">
+                    <option value="">— todos os vinhos —</option>
                 </select>
             </div>
             <div class="col-12"><span id="sel-hint" class="text-danger small"></span></div>
 
             <div class="col-12">
                 <label class="form-label">Talha / depósito a analisar *</label>
-                <div class="border rounded p-2" id="recip-box"><span class="text-muted small">Escolha o local e o vinho.</span></div>
+                <div class="form-text mt-0 mb-1">Escolha uma talha ou um depósito. A análise fica registada só para esse recipiente.</div>
+                <div class="border rounded p-2" id="recip-box"><span class="text-muted small">Escolha o local.</span></div>
             </div>
 
             <div class="col-md-4">
@@ -95,49 +96,56 @@
         const adega = document.getElementById('sel-adega').value;
         const sel = document.getElementById('sel-vinho');
         const lista = (adega && d.vinhosPorAdega[adega]) ? d.vinhosPorAdega[adega] : [];
-        let h = '<option value="">— escolher vinho —</option>';
+        let h = '<option value="">— todos os vinhos —</option>';
         lista.forEach(function (n) { h += '<option value="' + esc(n) + '">' + esc(n) + '</option>'; });
         sel.innerHTML = h;
         mostrarRecipientes();
     }
+    // Recipientes visíveis: todos os do local, ou só os do vinho escolhido no filtro.
+    let recsVisiveis = [];
     function mostrarRecipientes() {
         const d = dadosAtuais();
         const adega = document.getElementById('sel-adega').value;
-        const vinho = document.getElementById('sel-vinho').value;
+        const filtro = document.getElementById('sel-vinho').value;
         const box = document.getElementById('recip-box');
-        document.getElementById('vinhoNome').value = vinho || '';
-        const recs = (adega && vinho && d.recipientes[adega + '|' + vinho]) ? d.recipientes[adega + '|' + vinho] : [];
-        if (!recs.length) {
-            box.innerHTML = '<span class="text-muted small">Escolha o local e o vinho.</span>';
-            document.getElementById('recipientesDescricao').value = '';
+        document.getElementById('vinhoNome').value = '';
+        document.getElementById('recipientesDescricao').value = '';
+        recsVisiveis = [];
+        if (adega) {
+            const vinhos = filtro ? [filtro] : (d.vinhosPorAdega[adega] || []);
+            vinhos.forEach(function (v) {
+                (d.recipientes[adega + '|' + v] || []).forEach(function (r) {
+                    recsVisiveis.push(Object.assign({ vinho: v }, r));
+                });
+            });
+        }
+        if (!recsVisiveis.length) {
+            box.innerHTML = '<span class="text-muted small">' + (adega ? 'Sem talhas/depósitos com vinho neste local.' : 'Escolha o local.') + '</span>';
             return;
         }
-        if (recs.length === 1) {
-            box.innerHTML = '<div class="py-1"><strong>' + esc(recs[0].local) + '</strong> — '
-                + esc(recs[0].litros) + ' L <span class="text-muted small">(' + esc(recs[0].codigo) + ')</span></div>';
-            document.getElementById('recipientesDescricao').value =
-                recs[0].local + ': ' + recs[0].litros + ' L (' + recs[0].codigo + ')';
-            return;
-        }
-        box.innerHTML = recs.map(function (r, i) {
+        box.innerHTML = recsVisiveis.map(function (r, i) {
             var id = 'rec-' + i;
             return '<div class="form-check py-1">'
                 + '<input class="form-check-input" type="radio" name="recip-radio" id="' + id + '" value="' + i + '" onchange="selecionarRecipiente()">'
                 + '<label class="form-check-label" for="' + id + '">'
-                + '<strong>' + esc(r.local) + '</strong> — ' + esc(r.litros) + ' L '
+                + '<strong>' + esc(r.local) + '</strong> — ' + esc(r.litros) + ' L · ' + esc(r.vinho) + ' '
                 + '<span class="text-muted small">(' + esc(r.codigo) + ')</span>'
                 + '</label></div>';
         }).join('');
-        document.getElementById('recipientesDescricao').value = '';
+        if (recsVisiveis.length === 1) {
+            document.getElementById('rec-0').checked = true;
+            selecionarRecipiente();
+        }
     }
     function selecionarRecipiente() {
-        const d = dadosAtuais();
-        const adega = document.getElementById('sel-adega').value;
-        const vinho = document.getElementById('sel-vinho').value;
-        const recs = d.recipientes[adega + '|' + vinho] || [];
         const sel = document.querySelector('input[name="recip-radio"]:checked');
-        if (!sel) { document.getElementById('recipientesDescricao').value = ''; return; }
-        const r = recs[parseInt(sel.value)];
+        if (!sel) {
+            document.getElementById('vinhoNome').value = '';
+            document.getElementById('recipientesDescricao').value = '';
+            return;
+        }
+        const r = recsVisiveis[parseInt(sel.value)];
+        document.getElementById('vinhoNome').value = r.vinho;
         document.getElementById('recipientesDescricao').value = r.local + ': ' + r.litros + ' L (' + r.codigo + ')';
     }
 
@@ -152,7 +160,7 @@
                 if (radios.length) {
                     alert('Escolha a talha / depósito a analisar.');
                 } else {
-                    alert('Escolha primeiro o local e o vinho.');
+                    alert('Escolha primeiro o local.');
                 }
             }
         });
