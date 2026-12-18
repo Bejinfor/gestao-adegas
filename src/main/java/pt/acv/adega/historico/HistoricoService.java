@@ -475,8 +475,8 @@ public class HistoricoService {
                     .adega(mv.getLocal())
                     .vinho(mv.getVinhoNome())
                     .responsavel(mv.getUtilizador())
-                    .origem(comSinal(mv.getQuantidade()) + " L")
-                    .destino(texto(mv.getSaldo()) + " L")
+                    .origem(comSinal(mv.getQuantidade()) + " " + unidade(mv))
+                    .destino(texto(mv.getSaldo()) + " " + unidade(mv))
                     .detalhe(mv.getDescricao())
                     .url("/movimentos/" + mv.getTipoAlvo().name() + "/" + mv.getAlvoId())
                     .build());
@@ -484,7 +484,11 @@ public class HistoricoService {
         return ordenar(out);
     }
 
-    /** Litros com sinal (+/-) para as correcoes. */
+    private String unidade(pt.acv.adega.movimentos.MovimentoStock mv) {
+        return mv.getUnidade() != null ? mv.getUnidade() : "L";
+    }
+
+    /** Quantidade com sinal (+/-) para as correcoes. */
     private String comSinal(java.math.BigDecimal v) {
         return (v != null && v.signum() > 0 ? "+" : "") + texto(v);
     }

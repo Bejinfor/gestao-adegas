@@ -2,6 +2,10 @@ package pt.acv.adega.movimentos;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pt.acv.adega.fichas.ContentorBagInBox;
+import pt.acv.adega.fichas.ContentorBagInBoxRepository;
+import pt.acv.adega.fichas.ContentorGarrafas;
+import pt.acv.adega.fichas.ContentorGarrafasRepository;
 import pt.acv.adega.fichas.Deposito;
 import pt.acv.adega.fichas.DepositoRepository;
 import pt.acv.adega.fichas.Talha;
@@ -15,10 +19,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Correcao manual do volume de uma talha ou deposito. Os movimentos podem
- * deixar o volume errado (ate acima da capacidade); aqui acerta-se o volume
- * para o que la esta de facto, as fichas de mosto/vinho acompanham, e fica
- * uma linha no livro de movimentos com o antes, o depois e o motivo.
+ * Correcao manual do volume de uma talha ou deposito, ou das garrafas de um
+ * contentor / unidades de uma palete bag-in-box. Os movimentos podem deixar a
+ * quantidade errada (ate acima da capacidade); aqui acerta-se para o que la
+ * esta de facto e fica uma linha no livro de movimentos com o antes, o depois
+ * e o motivo. Nas talhas/depositos as fichas de mosto/vinho acompanham.
  */
 @Service
 public class CorrecaoVolumeService {
@@ -29,13 +34,18 @@ public class CorrecaoVolumeService {
     private final TalhaRepository talhaRepo;
     private final DepositoRepository depositoRepo;
     private final MostoRepository mostoRepo;
+    private final ContentorGarrafasRepository contentorRepo;
+    private final ContentorBagInBoxRepository bibRepo;
     private final MovimentoStockService movimentos;
 
     public CorrecaoVolumeService(TalhaRepository talhaRepo, DepositoRepository depositoRepo,
-                                 MostoRepository mostoRepo, MovimentoStockService movimentos) {
+                                 MostoRepository mostoRepo, ContentorGarrafasRepository contentorRepo,
+                                 ContentorBagInBoxRepository bibRepo, MovimentoStockService movimentos) {
         this.talhaRepo = talhaRepo;
         this.depositoRepo = depositoRepo;
         this.mostoRepo = mostoRepo;
+        this.contentorRepo = contentorRepo;
+        this.bibRepo = bibRepo;
         this.movimentos = movimentos;
     }
 
@@ -49,7 +59,7 @@ public class CorrecaoVolumeService {
         String fichasTxt = ajustarFichas(fichas, novo);
         t.setVolumeAtualLitros(novo);
         talhaRepo.save(t);
-        String descricao = descricao(anterior, novo, t.getCapacidadeLitros(), motivo, fichasTxt);
+        String descricao = descricao(anterior, novo, t.getCapacidadeLitros(), "L", motivo, fichasTxt);
         movimentos.talha(t, novo.subtract(anterior), ORIGEM, descricao, vinho(fichas));
         return "Talha " + t.getIdentificacao() + ": " + anterior.toPlainString() + " L → " + novo.toPlainString() + " L";
     }
@@ -63,15 +73,57 @@ public class CorrecaoVolumeService {
         String fichasTxt = ajustarFichas(fichas, novo);
         d.setVolumeAtualLitros(novo);
         depositoRepo.save(d);
-        String descricao = descricao(anterior, novo, d.getCapacidadeLitros(), motivo, fichasTxt);
+        String descricao = descricao(anterior, novo, d.getCapacidadeLitros(), "L", motivo, fichasTxt);
         movimentos.deposito(d, novo.subtract(anterior), ORIGEM, descricao, vinho(fichas));
         return "Depósito " + d.getIdentificacao() + ": " + anterior.toPlainString() + " L → " + novo.toPlainString() + " L";
+    }
+
+    @Transactional
+    public String corrigirContentor(Long id, BigDecimal novo, String motivo) {
+        ContentorGarrafas c = contentorRepo.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Contentor não encontrado."));
+        int anterior = c.getGarrafasAtuais();
+        int n = inteiro(novo, "garrafas");
+        validar(BigDecimal.valueOf(anterior), BigDecimal.valueOf(n), motivo);
+        c.setGarrafasAtuais(n);
+        contentorRepo.save(c);
+        String descricao = descricao(BigDecimal.valueOf(anterior), BigDecimal.valueOf(n),
+                c.getCapacidadeGarrafas() > 0 ? BigDecimal.valueOf(c.getCapacidadeGarrafas()) : null,
+                "garrafas", motivo, "");
+        movimentos.contentor(c, n - anterior, ORIGEM, descricao, null);
+        return "Contentor " + c.getNome() + ": " + anterior + " → " + n + " garrafas";
+    }
+
+    @Transactional
+    public String corrigirPalete(Long id, BigDecimal novo, String motivo) {
+        ContentorBagInBox c = bibRepo.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Palete não encontrada."));
+        int anterior = c.getUnidadesAtuais();
+        int n = inteiro(novo, "unidades");
+        validar(BigDecimal.valueOf(anterior), BigDecimal.valueOf(n), motivo);
+        c.setUnidadesAtuais(n);
+        bibRepo.save(c);
+        String descricao = descricao(BigDecimal.valueOf(anterior), BigDecimal.valueOf(n),
+                c.getCapacidadeUnidades() > 0 ? BigDecimal.valueOf(c.getCapacidadeUnidades()) : null,
+                "unidades", motivo, "");
+        movimentos.palete(c, n - anterior, ORIGEM, descricao, null);
+        return "Palete " + c.getNome() + ": " + anterior + " → " + n + " unidades";
+    }
+
+    /** Garrafas e unidades contam-se por inteiro. */
+    private int inteiro(BigDecimal v, String unidade) {
+        if (v == null || v.signum() < 0) throw new IllegalArgumentException("Indique o número correto de " + unidade + " (0 ou mais).");
+        try {
+            return v.stripTrailingZeros().intValueExact();
+        } catch (ArithmeticException e) {
+            throw new IllegalArgumentException("O número de " + unidade + " tem de ser inteiro.");
+        }
     }
 
     private void validar(BigDecimal anterior, BigDecimal novo, String motivo) {
         if (novo == null || novo.signum() < 0) throw new IllegalArgumentException("Indique o volume correto (0 ou mais litros).");
         if (motivo == null || motivo.isBlank()) throw new IllegalArgumentException("Indique o motivo da correção.");
-        if (novo.compareTo(anterior) == 0) throw new IllegalArgumentException("O volume indicado é igual ao atual — nada a corrigir.");
+        if (novo.compareTo(anterior) == 0) throw new IllegalArgumentException("O valor indicado é igual ao atual — nada a corrigir.");
     }
 
     /**
@@ -105,10 +157,11 @@ public class CorrecaoVolumeService {
         return String.join(", ", partes);
     }
 
-    private String descricao(BigDecimal anterior, BigDecimal novo, BigDecimal capacidade, String motivo, String fichas) {
-        StringBuilder s = new StringBuilder("De ").append(anterior.toPlainString())
-                .append(" L para ").append(novo.toPlainString()).append(" L");
-        if (capacidade != null) s.append(" (capacidade ").append(capacidade.toPlainString()).append(" L)");
+    private String descricao(BigDecimal anterior, BigDecimal novo, BigDecimal capacidade, String unidade,
+                             String motivo, String fichas) {
+        StringBuilder s = new StringBuilder("De ").append(anterior.toPlainString()).append(' ').append(unidade)
+                .append(" para ").append(novo.toPlainString()).append(' ').append(unidade);
+        if (capacidade != null) s.append(" (capacidade ").append(capacidade.toPlainString()).append(' ').append(unidade).append(')');
         s.append(". Motivo: ").append(motivo.trim());
         if (!fichas.isEmpty()) s.append(". Fichas: ").append(fichas);
         return s.length() > 300 ? s.substring(0, 299) + "…" : s.toString();

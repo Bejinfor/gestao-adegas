@@ -8,13 +8,14 @@
 <div class="container">
     <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
         <div>
-            <h3 class="mb-1"><i class="bi bi-sliders"></i> Corrigir volume · <span th:text="${nome}"></span></h3>
+            <h3 class="mb-1"><i class="bi bi-sliders"></i> <span th:text="${inteiro} ? 'Corrigir quantidade' : 'Corrigir volume'">Corrigir volume</span> · <span th:text="${nome}"></span></h3>
             <p class="text-muted mb-0">
                 <span th:text="${local}"></span> ·
-                <strong th:text="${volume} + ' L'"></strong>
-                <span th:if="${capacidade != null}" th:text="'de ' + ${capacidade} + ' L'"></span>
+                <strong th:text="${volume} + ' ' + ${unidade}"></strong>
+                <span th:if="${capacidade != null}" th:text="'de ' + ${capacidade} + ' ' + ${unidade}"></span>
+                <span th:if="${vinho != null}" th:text="'· ' + ${vinho}"></span>
                 <span th:if="${excesso != null}" class="badge bg-danger ms-1"
-                      th:text="'Excede a capacidade em ' + ${excesso} + ' L'"></span>
+                      th:text="'Excede a capacidade em ' + ${excesso} + ' ' + ${unidade}"></span>
             </p>
         </div>
         <div>
@@ -28,21 +29,26 @@
     </div>
 
     <div class="card shadow-sm mb-3"><div class="card-body">
-        <p class="text-muted small">
+        <p class="text-muted small" th:unless="${inteiro}">
             Use quando os movimentos deixaram o volume errado (por exemplo, acima da capacidade). Indique quantos litros
             estão <strong>de facto</strong> no recipiente. As fichas de mosto/vinho lá dentro acompanham a correção
             (se houver várias, na mesma proporção) e fica registado no histórico: antes, depois, motivo e quem corrigiu.
+        </p>
+        <p class="text-muted small" th:if="${inteiro}">
+            Use quando os movimentos deixaram a contagem errada (por exemplo, acima da capacidade). Indique quantas
+            <span th:text="${unidade}">garrafas</span> estão <strong>de facto</strong> lá. Fica registado no histórico:
+            antes, depois, motivo e quem corrigiu.
             Só o administrador pode corrigir volumes.
         </p>
         <form method="post" th:action="@{/movimentos/correcao/{t}/{id}(t=${tipo.name()},id=${id})}" class="row g-3"
-              onsubmit="return confirm('Confirmar a correção do volume?');">
+              onsubmit="return confirm('Confirmar a correção?');">
             <div class="col-md-3">
-                <label class="form-label">Volume atual (L)</label>
+                <label class="form-label" th:text="${inteiro} ? 'Quantidade atual (' + ${unidade} + ')' : 'Volume atual (L)'">Volume atual (L)</label>
                 <input type="text" class="form-control" th:value="${volume}" disabled>
             </div>
             <div class="col-md-3">
-                <label class="form-label">Volume correto (L) *</label>
-                <input type="number" step="0.01" min="0" name="volumeNovo" class="form-control" required
+                <label class="form-label" th:text="${inteiro} ? 'Quantidade correta (' + ${unidade} + ') *' : 'Volume correto (L) *'">Volume correto (L) *</label>
+                <input type="number" th:step="${inteiro} ? '1' : '0.01'" min="0" name="volumeNovo" class="form-control" required
                        th:value="${capacidade != null and excesso != null ? capacidade : ''}">
             </div>
             <div class="col-md-6">
@@ -52,13 +58,13 @@
             </div>
             <div class="col-12">
                 <button class="btn text-white" style="background-color:#6b1f2a;" type="submit">
-                    <i class="bi bi-check-lg"></i> Corrigir volume
+                    <i class="bi bi-check-lg"></i> <span th:text="${inteiro} ? 'Corrigir quantidade' : 'Corrigir volume'">Corrigir volume</span>
                 </button>
             </div>
         </form>
     </div></div>
 
-    <div class="card shadow-sm mb-3">
+    <div class="card shadow-sm mb-3" th:unless="${inteiro}">
         <div class="card-header bg-white"><strong>Fichas lá dentro</strong></div>
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
@@ -87,8 +93,8 @@
                 <tr th:each="c : ${correcoes}">
                     <td class="text-nowrap" th:text="${#temporals.format(c.dataHora, 'dd/MM/yyyy HH:mm')}"></td>
                     <td class="text-end text-nowrap" th:classappend="${c.quantidade.signum() < 0} ? 'text-danger' : 'text-success'"
-                        th:text="${(c.quantidade.signum() > 0 ? '+' : '') + c.quantidade + ' L'}"></td>
-                    <td class="text-end text-nowrap" th:text="${c.saldo} + ' L'"></td>
+                        th:text="${(c.quantidade.signum() > 0 ? '+' : '') + c.quantidade.stripTrailingZeros().toPlainString() + ' ' + unidade}"></td>
+                    <td class="text-end text-nowrap" th:text="${c.saldo != null ? c.saldo.stripTrailingZeros().toPlainString() + ' ' + unidade : '—'}"></td>
                     <td class="small" th:text="${c.descricao}"></td>
                     <td th:text="${c.utilizador ?: '—'}"></td>
                 </tr>
