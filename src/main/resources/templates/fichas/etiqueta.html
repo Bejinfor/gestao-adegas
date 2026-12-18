@@ -3,53 +3,54 @@
 <head>
     <meta charset="UTF-8">
     <title th:text="'Etiqueta ' + ${codigo}">Etiqueta</title>
+    <!--
+        Etiqueta comum a talhas, depósitos, contentores de garrafas e paletes
+        bag-in-box: tamanho fixo 9 x 7 cm (no ecrã e na impressão). O
+        controlador de cada ficha manda as linhas, o resumo do que lá está e o
+        histórico de movimentos do período (ver EtiquetaService).
+    -->
     <style>
         * { box-sizing: border-box; }
-        body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 20px; background:#f0f0f0; }
-        .barra { max-width: 420px; margin: 0 auto 12px; text-align: right; }
-        .btn { background:#6b1f2a; color:#fff; border:none; padding:8px 16px; border-radius:4px; cursor:pointer; font-size:14px; text-decoration:none; }
-        .btn.sec { background:#666; }
+        body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 20px; background: #f0f0f0; }
+        .barra { max-width: 9cm; margin: 0 auto 12px; text-align: right; }
+        .btn { background: #6b1f2a; color: #fff; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;
+               font-size: 14px; text-decoration: none; }
+        .btn.sec { background: #666; }
         .etiqueta {
-            width: 420px; margin: 0 auto; background:#fff; border:2px solid #6b1f2a; border-radius:8px;
-            padding: 18px 20px;
+            width: 9cm; height: 7cm; overflow: hidden; margin: 0 auto; background: #fff;
+            border: 2px solid #6b1f2a; border-radius: 4px; padding: 0.22cm 0.3cm;
+            display: flex; flex-direction: column;
         }
-        .cab { display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #6b1f2a; padding-bottom:8px; margin-bottom:10px; }
-        .cab .empresa { font-size:11px; color:#6b1f2a; font-weight:bold; }
-        .cab .tipo { font-size:13px; background:#6b1f2a; color:#fff; padding:2px 10px; border-radius:12px; }
-        .codigo { font-family: monospace; font-size:28px; font-weight:bold; color:#6b1f2a; letter-spacing:1px; }
-        .ident { font-size:18px; margin:2px 0 10px; }
-        table { width:100%; border-collapse:collapse; }
-        td { padding:4px 2px; font-size:14px; border-bottom:1px dotted #ddd; }
-        td.l { color:#666; width:45%; }
-        td.v { font-weight:600; text-align:right; }
-        .conteudo { margin-top:10px; font-size:13px; }
-        .conteudo .item { background:#f7f4f2; border-radius:4px; padding:4px 8px; margin-top:4px; }
-        @media print { .barra { display:none; } body { background:#fff; padding:0; } .etiqueta { border-width:2px; } }
-    </style>
-    <!-- Etiqueta da talha: tamanho fixo 9 x 7 cm (ecrã e impressão). -->
-    <style th:if="${tipo == 'Talha'}">
-        .barra { max-width: 9cm; }
-        .etiqueta.talha {
-            width: 9cm; height: 7cm; overflow: hidden; padding: 0.25cm 0.3cm;
-            display: flex; flex-direction: column; border-radius: 4px;
-        }
-        .talha .cab { padding-bottom: 0.08cm; margin-bottom: 0.1cm; }
-        .talha .cab .empresa { font-size: 7.5pt; }
-        .talha .cab .tipo { font-size: 7.5pt; padding: 0 0.2cm; }
-        .talha .topo { display: flex; align-items: baseline; gap: 0.25cm; }
-        .talha .codigo { font-size: 14pt; letter-spacing: 0; }
-        .talha .ident { font-size: 10pt; margin: 0 0 0.08cm; }
-        .talha td { font-size: 8pt; padding: 0.04cm 0; }
-        /* O conteudo ocupa o espaco que sobra; se nao couber, corta-se ele e nao a linha APTO. */
-        .talha .conteudo { margin-top: 0.1cm; font-size: 7.5pt; flex: 1 1 auto; min-height: 0; overflow: hidden; }
-        .talha .conteudo .item { padding: 0.04cm 0.12cm; margin-top: 0.06cm; }
-        .talha .conteudo .codigo { font-size: 8pt !important; }
-        .talha .apto {
-            flex-shrink: 0; margin-top: auto; border-top: 1.5px solid #6b1f2a; padding-top: 0.08cm;
-            font-size: 8.5pt; font-weight: bold; color: #6b1f2a; text-align: center;
-        }
+        .cab { display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid #6b1f2a;
+               padding-bottom: 0.06cm; margin-bottom: 0.08cm; }
+        .cab .empresa { font-size: 7.5pt; color: #6b1f2a; font-weight: bold; }
+        .cab .tipo { font-size: 7.5pt; background: #6b1f2a; color: #fff; padding: 0 0.2cm; border-radius: 12px; }
+        .topo { display: flex; align-items: baseline; gap: 0.25cm; white-space: nowrap; overflow: hidden; }
+        .codigo { font-family: monospace; font-size: 13pt; font-weight: bold; color: #6b1f2a; }
+        .ident { font-size: 9.5pt; overflow: hidden; text-overflow: ellipsis; }
+        table { width: 100%; border-collapse: collapse; }
+        td { padding: 0.03cm 0; font-size: 7.5pt; border-bottom: 1px dotted #ddd; }
+        td.l { color: #666; width: 42%; }
+        td.v { font-weight: 600; text-align: right; }
+        .agora { margin-top: 0.06cm; font-size: 7pt; background: #f7f4f2; border-radius: 3px; padding: 0.03cm 0.1cm;
+                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        /* O historico ocupa o espaco que sobra; se nao couber, corta-se ele e nunca a linha APTO. */
+        .hist { margin-top: 0.06cm; flex: 1 1 auto; min-height: 0; overflow: hidden; font-size: 6.5pt; }
+        .hist .tit { font-weight: bold; color: #6b1f2a; font-size: 7pt; }
+        .hist .mov { display: flex; gap: 0.12cm; border-bottom: 1px dotted #eee; padding: 0.01cm 0; white-space: nowrap; }
+        .hist .mov .d { color: #666; }
+        .hist .mov .q { font-weight: bold; min-width: 1.5cm; text-align: right; }
+        .hist .mov .q.neg { color: #a12a2a; }
+        .hist .mov .o { overflow: hidden; text-overflow: ellipsis; }
+        .hist .vazio, .hist .mais { color: #888; font-style: italic; }
+        .apto { flex-shrink: 0; margin-top: auto; border-top: 1.5px solid #6b1f2a; padding-top: 0.06cm;
+                font-size: 8.5pt; font-weight: bold; color: #6b1f2a; text-align: center; }
         @page { size: 9cm 7cm; margin: 0; }
-        @media print { .etiqueta.talha { margin: 0; border-radius: 0; } }
+        @media print {
+            .barra { display: none; }
+            body { background: #fff; padding: 0; }
+            .etiqueta { margin: 0; border-radius: 0; }
+        }
     </style>
 </head>
 <body>
@@ -58,7 +59,7 @@
     <a class="btn sec" href="javascript:history.back()">Voltar</a>
 </div>
 
-<div class="etiqueta" th:classappend="${tipo == 'Talha'} ? 'talha'">
+<div class="etiqueta">
     <div class="cab">
         <span class="empresa">ACV · Vinhos de Talha</span>
         <span class="tipo" th:text="${tipo}">Talha</span>
@@ -69,31 +70,25 @@
     </div>
 
     <table>
-        <tr><td class="l">Adega</td><td class="v" th:text="${adega ?: '—'}">—</td></tr>
-        <tr><td class="l">Capacidade</td><td class="v"><span th:text="${capacidade ?: '—'}"></span> L</td></tr>
-        <th:block th:if="${tipo != 'Talha'}">
-        <tr th:if="${altura != null}"><td class="l">Altura</td><td class="v"><span th:text="${altura}"></span> cm</td></tr>
-        <tr th:if="${diametroBoca != null}"><td class="l">Diâmetro da boca</td><td class="v"><span th:text="${diametroBoca}"></span> cm</td></tr>
-        </th:block>
-        <tr th:if="${tipo == 'Talha' and (altura != null or diametroBoca != null)}">
-            <td class="l">Medidas (altura · boca)</td>
-            <td class="v"><span th:text="${altura ?: '—'}"></span> · <span th:text="${diametroBoca ?: '—'}"></span> cm</td>
-        </tr>
-        <tr><td class="l" th:text="${tipo == 'Talha'} ? 'Previsto Apurar' : 'Volume atual'">Volume atual</td>
-            <td class="v"><span th:text="${volume}"></span> L</td></tr>
-        <tr><td class="l">Propriedade</td><td class="v" th:text="${propriedade}">Próprio</td></tr>
+        <tr th:each="l : ${linhas}"><td class="l" th:text="${l[0]}"></td><td class="v" th:text="${l[1]}"></td></tr>
     </table>
 
-    <div class="conteudo" th:if="${!conteudos.isEmpty()}">
-        <strong>Conteúdo:</strong>
-        <div class="item" th:each="m : ${conteudos}">
-            <span class="codigo" style="font-size:14px;" th:text="${m.codigo}"></span>
-            · <span th:text="${m.estado.descricao}"></span>
-            · <span th:text="${m.litros}"></span> L
-            <span th:if="${m.casta != null}" th:text="'· ' + ${m.casta.nome}"></span>
+    <div class="agora" th:if="${conteudo != null}"><strong>Tem:</strong> <span th:text="${conteudo}"></span></div>
+
+    <div class="hist">
+        <div class="tit" th:text="'Movimentos ' + ${periodo}">Movimentos</div>
+        <div class="mov" th:each="m : ${movimentos}">
+            <span class="d" th:text="${#temporals.format(m.dataHora, 'dd/MM')}"></span>
+            <span class="q" th:classappend="${m.quantidade.signum() < 0} ? 'neg'"
+                  th:text="${(m.quantidade.signum() > 0 ? '+' : '') + m.quantidade.stripTrailingZeros().toPlainString() + ' ' + (m.unidade ?: '')}"></span>
+            <span class="o" th:text="${m.origem ?: m.descricao}"></span>
         </div>
+        <div class="vazio" th:if="${movimentos.isEmpty()}">Sem movimentos neste período.</div>
+        <div class="mais" th:if="${movimentosForaTotal > 0}"
+             th:text="'… e mais ' + ${movimentosForaTotal} + ' anteriores (ver histórico na aplicação)'"></div>
     </div>
-    <div class="apto" th:if="${tipo == 'Talha'}">APTO a: DOC Alentejo - Vinho de Talha</div>
+
+    <div class="apto" th:if="${apto}">APTO a: DOC Alentejo - Vinho de Talha</div>
 </div>
 
 </body>

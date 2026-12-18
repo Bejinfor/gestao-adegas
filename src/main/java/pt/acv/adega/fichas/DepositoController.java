@@ -26,29 +26,37 @@ public class DepositoController {
     private final ArmazemRepository armazemRepo;
     private final CodigoService codigoService;
     private final pt.acv.adega.produtos.MostoRepository mostoRepo;
+    private final pt.acv.adega.movimentos.EtiquetaService etiquetas;
 
     public DepositoController(DepositoRepository repo, AdegaRepository adegaRepo, ArmazemRepository armazemRepo,
-                              CodigoService codigoService, pt.acv.adega.produtos.MostoRepository mostoRepo) {
+                              CodigoService codigoService, pt.acv.adega.produtos.MostoRepository mostoRepo,
+                              pt.acv.adega.movimentos.EtiquetaService etiquetas) {
         this.repo = repo;
         this.adegaRepo = adegaRepo;
         this.armazemRepo = armazemRepo;
         this.codigoService = codigoService;
         this.mostoRepo = mostoRepo;
+        this.etiquetas = etiquetas;
     }
 
     @GetMapping("/{id}/etiqueta")
     public String etiqueta(@PathVariable Long id, Model model, RedirectAttributes ra) {
         Deposito d = repo.findById(id).orElse(null);
         if (d == null) { ra.addFlashAttribute("erro", "Deposito nao encontrado."); return "redirect:/fichas/depositos"; }
+        List<String[]> linhas = new ArrayList<>();
+        linhas.add(new String[]{"Local", d.getLocalizacao()});
+        if (d.getTipo() != null && !d.getTipo().isBlank()) linhas.add(new String[]{"Tipo", d.getTipo()});
+        linhas.add(new String[]{"Capacidade", pt.acv.adega.movimentos.EtiquetaService.qtd(d.getCapacidadeLitros(), "L")});
+        linhas.add(new String[]{"Volume atual", pt.acv.adega.movimentos.EtiquetaService.qtd(d.getVolumeAtualLitros(), "L")});
+        linhas.add(new String[]{"Propriedade", d.getPropriedade().getDescricao()});
         model.addAttribute("tipo", "Depósito");
         model.addAttribute("codigo", d.getCodigo());
         model.addAttribute("identificacao", d.getIdentificacao());
-        model.addAttribute("adega", d.getAdega() != null ? d.getAdega().getNome()
-                : (d.getArmazem() != null ? "Armazém " + d.getArmazem().getNome() : null));
-        model.addAttribute("capacidade", d.getCapacidadeLitros());
-        model.addAttribute("volume", d.getVolumeAtualLitros());
-        model.addAttribute("propriedade", d.getPropriedade().getDescricao());
-        model.addAttribute("conteudos", mostoRepo.findByDepositoId(id));
+        model.addAttribute("linhas", linhas);
+        model.addAttribute("conteudo", pt.acv.adega.movimentos.EtiquetaService.conteudo(mostoRepo.findByDepositoId(id)));
+        model.addAttribute("apto", false);
+        // Depositos: o ano civil, de 1 de janeiro a 31 de dezembro.
+        etiquetas.preencher(model, pt.acv.adega.movimentos.TipoAlvo.DEPOSITO, id, etiquetas.anoCivil());
         return "fichas/etiqueta";
     }
 

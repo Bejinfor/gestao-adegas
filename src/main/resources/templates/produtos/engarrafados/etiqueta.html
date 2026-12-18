@@ -3,24 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <title th:text="'Etiqueta ' + ${v.codigo}">Etiqueta</title>
+    <!-- Etiqueta 9 x 7 cm, como as das fichas (talhas, depósitos, contentores, paletes). -->
     <style>
         * { box-sizing: border-box; }
-        body { font-family: Arial, Helvetica, sans-serif; margin:0; padding:20px; background:#f0f0f0; }
-        .barra { max-width:420px; margin:0 auto 12px; text-align:right; }
-        .btn { background:#6b1f2a; color:#fff; border:none; padding:8px 16px; border-radius:4px; cursor:pointer; text-decoration:none; font-size:14px; }
-        .btn.sec { background:#666; }
-        .etiqueta { width:420px; margin:0 auto; background:#fff; border:2px solid #6b1f2a; border-radius:8px; padding:18px 20px; }
-        .cab { display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #6b1f2a; padding-bottom:8px; margin-bottom:10px; }
-        .cab .empresa { font-size:11px; color:#6b1f2a; font-weight:bold; }
-        .cab .tipo { font-size:13px; background:#6b1f2a; color:#fff; padding:2px 10px; border-radius:12px; }
-        .nome { font-size:22px; font-weight:bold; color:#3a2c29; margin:2px 0; }
-        .codigo { font-family:monospace; font-size:15px; color:#6b1f2a; font-weight:bold; }
-        table { width:100%; border-collapse:collapse; margin-top:10px; }
-        td { padding:4px 2px; font-size:14px; border-bottom:1px dotted #ddd; }
-        td.l { color:#666; width:45%; } td.v { font-weight:600; text-align:right; }
-        .selo { margin-top:10px; text-align:center; font-size:12px; }
-        .cert { display:inline-block; background:#1e7e34; color:#fff; padding:3px 12px; border-radius:12px; }
-        @media print { .barra { display:none; } body { background:#fff; padding:0; } }
+        body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 20px; background: #f0f0f0; }
+        .barra { max-width: 9cm; margin: 0 auto 12px; text-align: right; }
+        .btn { background: #6b1f2a; color: #fff; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;
+               text-decoration: none; font-size: 14px; }
+        .btn.sec { background: #666; }
+        .etiqueta { width: 9cm; height: 7cm; overflow: hidden; margin: 0 auto; background: #fff; border: 2px solid #6b1f2a;
+                    border-radius: 4px; padding: 0.25cm 0.3cm; display: flex; flex-direction: column; }
+        .cab { display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid #6b1f2a;
+               padding-bottom: 0.06cm; margin-bottom: 0.1cm; }
+        .cab .empresa { font-size: 7.5pt; color: #6b1f2a; font-weight: bold; }
+        .cab .tipo { font-size: 7.5pt; background: #6b1f2a; color: #fff; padding: 0 0.2cm; border-radius: 12px; }
+        .nome { font-size: 13pt; font-weight: bold; color: #3a2c29; margin: 0; white-space: nowrap; overflow: hidden;
+                text-overflow: ellipsis; }
+        .codigo { font-family: monospace; font-size: 10pt; color: #6b1f2a; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; margin-top: 0.1cm; }
+        td { padding: 0.05cm 0; font-size: 8pt; border-bottom: 1px dotted #ddd; }
+        td.l { color: #666; width: 40%; } td.v { font-weight: 600; text-align: right; }
+        .selo { margin-top: auto; text-align: center; font-size: 8pt; }
+        .cert { display: inline-block; background: #1e7e34; color: #fff; padding: 0.03cm 0.3cm; border-radius: 12px; }
+        @page { size: 9cm 7cm; margin: 0; }
+        @media print { .barra { display: none; } body { background: #fff; padding: 0; } .etiqueta { margin: 0; border-radius: 0; } }
     </style>
 </head>
 <body>
@@ -42,7 +48,7 @@
         <tr><td class="l">Garrafas</td><td class="v" th:text="${v.numeroGarrafas}">0</td></tr>
         <tr><td class="l">Capacidade</td><td class="v"><span th:text="${v.capacidadeMl ?: '—'}"></span> ml</td></tr>
         <tr><td class="l">Casta</td><td class="v" th:text="${v.casta != null ? v.casta.nome : '—'}">—</td></tr>
-        <tr><td class="l">Origem</td><td class="v" style="font-size:11px;" th:text="${v.origemDescricao}">—</td></tr>
+        <tr><td class="l">Origem</td><td class="v" style="font-size:7pt;" th:text="${v.origemDescricao}">—</td></tr>
     </table>
 
     <div class="selo">

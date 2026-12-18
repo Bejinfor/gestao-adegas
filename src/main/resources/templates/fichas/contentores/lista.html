@@ -53,6 +53,7 @@
                         <span th:if="${c.garrafasAtuais <= 0}" class="badge bg-secondary">Vazio</span>
                     </td>
                     <td class="text-end">
+                        <a th:href="@{/fichas/contentores/{id}/etiqueta(id=${c.id})}" target="_blank" class="btn btn-sm btn-outline-dark" title="Etiqueta"><i class="bi bi-printer"></i></a>
                         <a th:href="@{/movimentos/CONTENTOR_GARRAFAS/{id}(id=${c.id})}" class="btn btn-sm btn-outline-info" title="Histórico de movimentos"><i class="bi bi-clock-history"></i></a>
                         <a sec:authorize="hasRole('ADMIN')" th:href="@{/movimentos/correcao/CONTENTOR_GARRAFAS/{id}(id=${c.id})}" class="btn btn-sm"
                            th:classappend="${c.acimaDoMaximo} ? 'btn-danger' : 'btn-outline-warning'" title="Corrigir quantidade"><i class="bi bi-sliders"></i></a>

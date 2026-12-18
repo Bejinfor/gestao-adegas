@@ -21,15 +21,42 @@ public class ContentorBagInBoxController {
     private final AdegaRepository adegaRepo;
     private final CodigoService codigoService;
     private final pt.acv.adega.produtos.FichaVinhoContentorService fichaVinho;
+    private final pt.acv.adega.movimentos.EtiquetaService etiquetas;
 
     public ContentorBagInBoxController(ContentorBagInBoxRepository repo, ArmazemRepository armazemRepo,
                                        AdegaRepository adegaRepo, CodigoService codigoService,
-                                       pt.acv.adega.produtos.FichaVinhoContentorService fichaVinho) {
+                                       pt.acv.adega.produtos.FichaVinhoContentorService fichaVinho,
+                                       pt.acv.adega.movimentos.EtiquetaService etiquetas) {
         this.repo = repo;
         this.armazemRepo = armazemRepo;
         this.adegaRepo = adegaRepo;
         this.codigoService = codigoService;
         this.fichaVinho = fichaVinho;
+        this.etiquetas = etiquetas;
+    }
+
+    /** Etiqueta 9 x 7 cm da palete, com o historico do ano civil. */
+    @GetMapping("/{id}/etiqueta")
+    public String etiqueta(@PathVariable Long id, Model model, RedirectAttributes ra) {
+        ContentorBagInBox c = repo.findById(id).orElse(null);
+        if (c == null) { ra.addFlashAttribute("erro", "Palete nao encontrada."); return "redirect:/fichas/bag-in-box"; }
+        java.util.List<String[]> linhas = new java.util.ArrayList<>();
+        linhas.add(new String[]{"Local", c.getLocalizacao()});
+        linhas.add(new String[]{"Formato", c.getTipoBag() != null ? c.getTipoBag().getDescricao() : "—"});
+        linhas.add(new String[]{"Capacidade", c.getCapacidadeUnidades() + " unidades"});
+        linhas.add(new String[]{"Unidades atuais", c.getUnidadesAtuais() + " unid. ("
+                + pt.acv.adega.movimentos.EtiquetaService.qtd(c.getLitrosAtuais(), "L") + ")"});
+        linhas.add(new String[]{"Vinho", c.getVinhoNome() != null && !c.getVinhoNome().isBlank() ? c.getVinhoNome() : "—"});
+        linhas.add(new String[]{"Estado", (c.isRotulado() ? "Rotulado" : "Por rotular")
+                + (c.isCertificado() ? " · Certificado" : "")});
+        model.addAttribute("tipo", "Palete bag-in-box");
+        model.addAttribute("codigo", c.getCodigo());
+        model.addAttribute("identificacao", c.getNome());
+        model.addAttribute("linhas", linhas);
+        model.addAttribute("conteudo", null);
+        model.addAttribute("apto", false);
+        etiquetas.preencher(model, pt.acv.adega.movimentos.TipoAlvo.PALETE_BIB, id, etiquetas.anoCivil());
+        return "fichas/etiqueta";
     }
 
 

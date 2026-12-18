@@ -26,30 +26,40 @@ public class TalhaController {
     private final CastaRepository castaRepo;
     private final CodigoService codigoService;
     private final MostoRepository mostoRepo;
+    private final pt.acv.adega.movimentos.EtiquetaService etiquetas;
 
     public TalhaController(TalhaRepository repo, AdegaRepository adegaRepo, CastaRepository castaRepo,
-                           CodigoService codigoService, MostoRepository mostoRepo) {
+                           CodigoService codigoService, MostoRepository mostoRepo,
+                           pt.acv.adega.movimentos.EtiquetaService etiquetas) {
         this.repo = repo;
         this.adegaRepo = adegaRepo;
         this.castaRepo = castaRepo;
         this.codigoService = codigoService;
         this.mostoRepo = mostoRepo;
+        this.etiquetas = etiquetas;
     }
 
     @GetMapping("/{id}/etiqueta")
     public String etiqueta(@PathVariable Long id, Model model, RedirectAttributes ra) {
         Talha t = repo.findById(id).orElse(null);
         if (t == null) { ra.addFlashAttribute("erro", "Talha nao encontrada."); return "redirect:/fichas/talhas"; }
+        List<String[]> linhas = new ArrayList<>();
+        linhas.add(new String[]{"Adega", t.getAdega() != null ? t.getAdega().getNome() : "—"});
+        linhas.add(new String[]{"Capacidade", pt.acv.adega.movimentos.EtiquetaService.qtd(t.getCapacidadeLitros(), "L")});
+        if (t.getAlturaCm() != null || t.getDiametroBocaCm() != null) {
+            linhas.add(new String[]{"Medidas (altura · boca)", pt.acv.adega.movimentos.EtiquetaService.num(t.getAlturaCm()) + " · "
+                    + pt.acv.adega.movimentos.EtiquetaService.num(t.getDiametroBocaCm()) + " cm"});
+        }
+        linhas.add(new String[]{"Previsto Apurar", pt.acv.adega.movimentos.EtiquetaService.qtd(t.getVolumeAtualLitros(), "L")});
+        linhas.add(new String[]{"Propriedade", t.getPropriedade().getDescricao()});
         model.addAttribute("tipo", "Talha");
         model.addAttribute("codigo", t.getCodigo());
         model.addAttribute("identificacao", t.getIdentificacao());
-        model.addAttribute("adega", t.getAdega() != null ? t.getAdega().getNome() : null);
-        model.addAttribute("capacidade", t.getCapacidadeLitros());
-        model.addAttribute("altura", t.getAlturaCm());
-        model.addAttribute("diametroBoca", t.getDiametroBocaCm());
-        model.addAttribute("volume", t.getVolumeAtualLitros());
-        model.addAttribute("propriedade", t.getPropriedade().getDescricao());
-        model.addAttribute("conteudos", mostoRepo.findByTalhaId(id));
+        model.addAttribute("linhas", linhas);
+        model.addAttribute("conteudo", pt.acv.adega.movimentos.EtiquetaService.conteudo(mostoRepo.findByTalhaId(id)));
+        model.addAttribute("apto", true);
+        // Talhas: a campanha, de 1 de julho a 30 de junho.
+        etiquetas.preencher(model, pt.acv.adega.movimentos.TipoAlvo.TALHA, id, etiquetas.campanha());
         return "fichas/etiqueta";
     }
 

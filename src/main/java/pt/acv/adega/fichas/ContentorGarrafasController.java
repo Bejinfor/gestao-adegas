@@ -17,15 +17,41 @@ public class ContentorGarrafasController {
     private final AdegaRepository adegaRepo;
     private final CodigoService codigoService;
     private final pt.acv.adega.produtos.FichaVinhoContentorService fichaVinho;
+    private final pt.acv.adega.movimentos.EtiquetaService etiquetas;
 
     public ContentorGarrafasController(ContentorGarrafasRepository repo, ArmazemRepository armazemRepo,
                                        AdegaRepository adegaRepo, CodigoService codigoService,
-                                       pt.acv.adega.produtos.FichaVinhoContentorService fichaVinho) {
+                                       pt.acv.adega.produtos.FichaVinhoContentorService fichaVinho,
+                                       pt.acv.adega.movimentos.EtiquetaService etiquetas) {
         this.repo = repo;
         this.armazemRepo = armazemRepo;
         this.adegaRepo = adegaRepo;
         this.codigoService = codigoService;
         this.fichaVinho = fichaVinho;
+        this.etiquetas = etiquetas;
+    }
+
+    /** Etiqueta 9 x 7 cm do contentor, com o historico do ano civil. */
+    @GetMapping("/{id}/etiqueta")
+    public String etiqueta(@PathVariable Long id, Model model, RedirectAttributes ra) {
+        ContentorGarrafas c = repo.findById(id).orElse(null);
+        if (c == null) { ra.addFlashAttribute("erro", "Contentor nao encontrado."); return "redirect:/fichas/contentores"; }
+        java.util.List<String[]> linhas = new java.util.ArrayList<>();
+        linhas.add(new String[]{"Local", c.getLocalizacao()});
+        linhas.add(new String[]{"Formato", c.getTipoGarrafa() != null ? c.getTipoGarrafa().getDescricao() : "—"});
+        linhas.add(new String[]{"Capacidade", c.getCapacidadeGarrafas() + " garrafas"});
+        linhas.add(new String[]{"Garrafas atuais", c.getGarrafasAtuais() + " garrafas"});
+        linhas.add(new String[]{"Vinho", c.getVinhoNome() != null && !c.getVinhoNome().isBlank() ? c.getVinhoNome() : "—"});
+        linhas.add(new String[]{"Estado", (c.isRotulado() ? "Rotulado" : "Por rotular")
+                + (c.isCertificado() ? " · Certificado" : "")});
+        model.addAttribute("tipo", "Contentor");
+        model.addAttribute("codigo", c.getCodigo());
+        model.addAttribute("identificacao", c.getNome());
+        model.addAttribute("linhas", linhas);
+        model.addAttribute("conteudo", null);
+        model.addAttribute("apto", false);
+        etiquetas.preencher(model, pt.acv.adega.movimentos.TipoAlvo.CONTENTOR_GARRAFAS, id, etiquetas.anoCivil());
+        return "fichas/etiqueta";
     }
 
 
