@@ -20,13 +20,16 @@ public class ContentorBagInBoxController {
     private final ArmazemRepository armazemRepo;
     private final AdegaRepository adegaRepo;
     private final CodigoService codigoService;
+    private final pt.acv.adega.produtos.FichaVinhoContentorService fichaVinho;
 
     public ContentorBagInBoxController(ContentorBagInBoxRepository repo, ArmazemRepository armazemRepo,
-                                       AdegaRepository adegaRepo, CodigoService codigoService) {
+                                       AdegaRepository adegaRepo, CodigoService codigoService,
+                                       pt.acv.adega.produtos.FichaVinhoContentorService fichaVinho) {
         this.repo = repo;
         this.armazemRepo = armazemRepo;
         this.adegaRepo = adegaRepo;
         this.codigoService = codigoService;
+        this.fichaVinho = fichaVinho;
     }
 
 
@@ -98,6 +101,10 @@ public class ContentorBagInBoxController {
                     c.setCertificadoPdfTipo(antigo.getCertificadoPdfTipo());
                 }
                 if (c.getCertificacaoCodigo() == null) c.setCertificacaoCodigo(antigo.getCertificacaoCodigo());
+                // O formulario nao traz a ligacao ao vinho engarrafado: sem isto perdia-se ao editar.
+                if (c.getVinhoEmbaladoId() == null && c.getUnidadesAtuais() > 0) {
+                    c.setVinhoEmbaladoId(antigo.getVinhoEmbaladoId());
+                }
             });
         }
         if (certificadoFicheiro != null && !certificadoFicheiro.isEmpty()) {
@@ -116,7 +123,9 @@ public class ContentorBagInBoxController {
             c.setCertificacaoCodigo(null);
         }
         repo.save(c);
-        ra.addFlashAttribute("sucesso", "Contentor bag-in-box guardado: " + c.getCodigo());
+        String ficha = fichaVinho.garantir(c);
+        ra.addFlashAttribute("sucesso", "Contentor bag-in-box guardado: " + c.getCodigo()
+                + (ficha != null ? " · vinho engarrafado registado: " + ficha : ""));
         return "redirect:/fichas/bag-in-box";
     }
 
