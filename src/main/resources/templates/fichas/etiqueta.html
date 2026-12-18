@@ -26,6 +26,31 @@
         .conteudo .item { background:#f7f4f2; border-radius:4px; padding:4px 8px; margin-top:4px; }
         @media print { .barra { display:none; } body { background:#fff; padding:0; } .etiqueta { border-width:2px; } }
     </style>
+    <!-- Etiqueta da talha: tamanho fixo 9 x 7 cm (ecrã e impressão). -->
+    <style th:if="${tipo == 'Talha'}">
+        .barra { max-width: 9cm; }
+        .etiqueta.talha {
+            width: 9cm; height: 7cm; overflow: hidden; padding: 0.25cm 0.3cm;
+            display: flex; flex-direction: column; border-radius: 4px;
+        }
+        .talha .cab { padding-bottom: 0.08cm; margin-bottom: 0.1cm; }
+        .talha .cab .empresa { font-size: 7.5pt; }
+        .talha .cab .tipo { font-size: 7.5pt; padding: 0 0.2cm; }
+        .talha .topo { display: flex; align-items: baseline; gap: 0.25cm; }
+        .talha .codigo { font-size: 14pt; letter-spacing: 0; }
+        .talha .ident { font-size: 10pt; margin: 0 0 0.08cm; }
+        .talha td { font-size: 8pt; padding: 0.04cm 0; }
+        /* O conteudo ocupa o espaco que sobra; se nao couber, corta-se ele e nao a linha APTO. */
+        .talha .conteudo { margin-top: 0.1cm; font-size: 7.5pt; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+        .talha .conteudo .item { padding: 0.04cm 0.12cm; margin-top: 0.06cm; }
+        .talha .conteudo .codigo { font-size: 8pt !important; }
+        .talha .apto {
+            flex-shrink: 0; margin-top: auto; border-top: 1.5px solid #6b1f2a; padding-top: 0.08cm;
+            font-size: 8.5pt; font-weight: bold; color: #6b1f2a; text-align: center;
+        }
+        @page { size: 9cm 7cm; margin: 0; }
+        @media print { .etiqueta.talha { margin: 0; border-radius: 0; } }
+    </style>
 </head>
 <body>
 <div class="barra">
@@ -33,20 +58,29 @@
     <a class="btn sec" href="javascript:history.back()">Voltar</a>
 </div>
 
-<div class="etiqueta">
+<div class="etiqueta" th:classappend="${tipo == 'Talha'} ? 'talha'">
     <div class="cab">
         <span class="empresa">ACV · Vinhos de Talha</span>
         <span class="tipo" th:text="${tipo}">Talha</span>
     </div>
-    <div class="codigo" th:text="${codigo}">TLH-000001</div>
-    <div class="ident" th:text="${identificacao}">Identificação</div>
+    <div class="topo">
+        <div class="codigo" th:text="${codigo}">TLH-000001</div>
+        <div class="ident" th:text="${identificacao}">Identificação</div>
+    </div>
 
     <table>
         <tr><td class="l">Adega</td><td class="v" th:text="${adega ?: '—'}">—</td></tr>
         <tr><td class="l">Capacidade</td><td class="v"><span th:text="${capacidade ?: '—'}"></span> L</td></tr>
+        <th:block th:if="${tipo != 'Talha'}">
         <tr th:if="${altura != null}"><td class="l">Altura</td><td class="v"><span th:text="${altura}"></span> cm</td></tr>
         <tr th:if="${diametroBoca != null}"><td class="l">Diâmetro da boca</td><td class="v"><span th:text="${diametroBoca}"></span> cm</td></tr>
-        <tr><td class="l">Volume atual</td><td class="v"><span th:text="${volume}"></span> L</td></tr>
+        </th:block>
+        <tr th:if="${tipo == 'Talha' and (altura != null or diametroBoca != null)}">
+            <td class="l">Medidas (altura · boca)</td>
+            <td class="v"><span th:text="${altura ?: '—'}"></span> · <span th:text="${diametroBoca ?: '—'}"></span> cm</td>
+        </tr>
+        <tr><td class="l" th:text="${tipo == 'Talha'} ? 'Previsto Apurar' : 'Volume atual'">Volume atual</td>
+            <td class="v"><span th:text="${volume}"></span> L</td></tr>
         <tr><td class="l">Propriedade</td><td class="v" th:text="${propriedade}">Próprio</td></tr>
     </table>
 
@@ -59,6 +93,7 @@
             <span th:if="${m.casta != null}" th:text="'· ' + ${m.casta.nome}"></span>
         </div>
     </div>
+    <div class="apto" th:if="${tipo == 'Talha'}">APTO a: DOC Alentejo - Vinho de Talha</div>
 </div>
 
 </body>
