@@ -27,12 +27,23 @@ public class GlobalExceptionHandler {
         // Sem isto, a causa real fica sem rasto nenhum e nao ha' como investigar.
         log.warn("Violação de integridade em {} {}", req.getMethod(), req.getRequestURI(), ex);
 
-        ra.addFlashAttribute("erro", duplicado(ex)
-                ? "Não foi possível guardar: já existe um registo com esse código ou com um valor que tem de ser único. "
-                        + "Tente outra vez — se voltar a acontecer, avise o administrador."
-                : "Não foi possível eliminar: este registo ainda tem outros que dependem dele "
-                        + "(ex.: moagens, vindimas, movimentos, engarrafamentos). Elimine primeiro esses registos dependentes "
-                        + "(nos processos fechados, reabra-os antes de eliminar).");
+        String texto = mensagens(ex);
+        String erro;
+        if (texto.contains("unique") || texto.contains("duplicate") || texto.contains("duplicad")) {
+            erro = "Não foi possível guardar: já existe um registo com esse código ou com um valor que tem de ser único. "
+                    + "Tente outra vez — se voltar a acontecer, avise o administrador.";
+        } else if (texto.contains("data too long") || texto.contains("data truncation")) {
+            erro = "Não foi possível guardar: um dos valores é grande demais para o campo onde vai ficar "
+                    + "(por exemplo, um ficheiro PDF ou um texto muito comprido). Avise o administrador.";
+        } else if (req.getRequestURI().contains("eliminar")) {
+            erro = "Não foi possível eliminar: este registo ainda tem outros que dependem dele "
+                    + "(ex.: moagens, vindimas, movimentos, engarrafamentos). Elimine primeiro esses registos dependentes "
+                    + "(nos processos fechados, reabra-os antes de eliminar).";
+        } else {
+            erro = "Não foi possível guardar: falta um dado obrigatório ou um valor não é aceite. "
+                    + "Confirme os campos e tente outra vez — se voltar a acontecer, avise o administrador.";
+        }
+        ra.addFlashAttribute("erro", erro);
 
         // Volta à página anterior, mas só se for do próprio site (evita redireção externa).
         String ref = req.getHeader("Referer");
@@ -41,14 +52,13 @@ public class GlobalExceptionHandler {
         return "redirect:" + (seguro ? ref : "/");
     }
 
-    /** Choque com um valor unico (codigo repetido), e nao uma dependencia. */
-    private boolean duplicado(Throwable ex) {
+    /** Todas as mensagens da cadeia de causas, em minusculas, para saber o que falhou. */
+    private String mensagens(Throwable ex) {
         StringBuilder sb = new StringBuilder();
         for (Throwable t = ex; t != null && sb.length() < 4000; t = t.getCause()) {
             if (t.getMessage() != null) sb.append(t.getMessage()).append(' ');
             if (t.getCause() == t) break;
         }
-        String texto = sb.toString().toLowerCase();
-        return texto.contains("unique") || texto.contains("duplicate") || texto.contains("duplicad");
+        return sb.toString().toLowerCase();
     }
 }

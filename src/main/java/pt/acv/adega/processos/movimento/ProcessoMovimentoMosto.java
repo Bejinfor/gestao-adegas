@@ -72,7 +72,7 @@ public class ProcessoMovimentoMosto extends Processo {
      * que o emite e o sistema gera o numero.
      */
     @Lob
-    @Column(name = "da_pdf")
+    @Column(name = "da_pdf", length = org.hibernate.Length.LONG32) // LONGBLOB no MySQL
     private byte[] daPdf;
 
     @Column(length = 200)

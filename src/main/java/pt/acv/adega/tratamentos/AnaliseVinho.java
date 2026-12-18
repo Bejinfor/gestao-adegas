@@ -59,7 +59,7 @@ public class AnaliseVinho extends BaseEntity {
     // ----- PDF da análise (guardado na base de dados) -----
 
     @Lob
-    @Column(name = "analise_pdf")
+    @Column(name = "analise_pdf", length = org.hibernate.Length.LONG32) // LONGBLOB no MySQL
     private byte[] analisePdf;
 
     @Column(length = 200)

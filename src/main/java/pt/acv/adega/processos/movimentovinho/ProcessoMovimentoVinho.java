@@ -113,7 +113,7 @@ public class ProcessoMovimentoVinho extends Processo {
 
     /** PDF externo do Documento de Acompanhamento (D.A.), guardado na base de dados. */
     @Lob
-    @Column(name = "da_pdf")
+    @Column(name = "da_pdf", length = org.hibernate.Length.LONG32) // LONGBLOB no MySQL
     private byte[] daPdf;
 
     @Column(length = 200)

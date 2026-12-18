@@ -34,6 +34,20 @@ public class AjustesEsquema implements CommandLineRunner {
         // Hibernate pode ter criado a coluna como enum('MOSTO','GRANEL').
         ajustar("analise_vinho.categoria -> VARCHAR(20)",
                 "ALTER TABLE analise_vinho MODIFY categoria VARCHAR(20) NOT NULL");
+        // Os PDFs foram criados como TINYBLOB (255 bytes): nenhum PDF real cabia
+        // e a gravacao falhava. LONGBLOB guarda os ficheiros todos.
+        String[][] pdfs = {
+                {"analise_vinho", "analise_pdf"},
+                {"contentor_garrafas", "certificado_pdf"},
+                {"contentor_bag_in_box", "certificado_pdf"},
+                {"processo_certificacao", "certificado_pdf"},
+                {"processo_movimento_mosto", "da_pdf"},
+                {"processo_movimento_vinho", "da_pdf"},
+        };
+        for (String[] tc : pdfs) {
+            ajustar(tc[0] + "." + tc[1] + " -> LONGBLOB",
+                    "ALTER TABLE " + tc[0] + " MODIFY " + tc[1] + " LONGBLOB NULL");
+        }
     }
 
     private void ajustar(String nome, String sql) {

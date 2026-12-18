@@ -89,7 +89,7 @@ public class ProcessoCertificacao extends Processo {
     // ----- PDF do certificado (guardado na base de dados) -----
 
     @Lob
-    @Column(name = "certificado_pdf")
+    @Column(name = "certificado_pdf", length = org.hibernate.Length.LONG32) // LONGBLOB no MySQL
     private byte[] certificadoPdf;
 
     @Column(length = 200)

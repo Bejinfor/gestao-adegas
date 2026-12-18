@@ -76,7 +76,7 @@ public class ContentorGarrafas extends BaseEntity {
 
     /** PDF do certificado (do processo, ou anexado a mao na ficha). */
     @Lob
-    @Column(name = "certificado_pdf")
+    @Column(name = "certificado_pdf", length = org.hibernate.Length.LONG32) // LONGBLOB no MySQL
     private byte[] certificadoPdf;
 
     @Column(length = 200)
