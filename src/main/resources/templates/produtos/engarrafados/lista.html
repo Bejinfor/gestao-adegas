@@ -26,13 +26,16 @@
         <div class="table-responsive">
             <table class="table table-hover mb-0 align-middle">
                 <thead>
-                <tr><th>Código</th><th>Nome</th><th class="text-end">Garrafas</th><th class="text-end">Capac. (ml)</th>
+                <tr><th>Código</th><th>Nome</th><th class="text-end">Garrafas / unid.</th><th class="text-end">Capac. (ml)</th>
                     <th>Lote</th><th>Casta</th><th>Onde está</th><th>Produção</th><th>Rotulado</th><th>Origem</th><th class="text-end">Ações</th></tr>
                 </thead>
                 <tbody>
                 <tr th:each="v : ${engarrafados}">
                     <td><span class="codigo" th:text="${v.codigo}"></span></td>
-                    <td th:text="${v.nome}"></td>
+                    <td>
+                        <span th:text="${v.nome}"></span>
+                        <span th:if="${bagInBox.contains(v.id)}" class="badge bg-info-subtle text-info-emphasis ms-1">Bag-in-box</span>
+                    </td>
                     <td class="text-end fw-semibold" th:text="${v.numeroGarrafas}"></td>
                     <td class="text-end" th:text="${v.capacidadeMl}"></td>
                     <td th:text="${v.lote ?: '—'}"></td>

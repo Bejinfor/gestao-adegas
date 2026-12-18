@@ -37,26 +37,31 @@ public class VinhoEngarrafadoController {
     private final ContentorBagInBoxRepository bibRepo;
     private final StockRotuladoRepository stockRotuladoRepo;
     private final CodigoService codigoService;
+    private final pt.acv.adega.processos.engarrafamento.ProcessoEngarrafamentoRepository engarrafamentoRepo;
 
     public VinhoEngarrafadoController(VinhoEngarrafadoRepository repo, CastaRepository castaRepo,
                                       ContentorGarrafasRepository contentorRepo,
                                       ContentorBagInBoxRepository bibRepo,
                                       StockRotuladoRepository stockRotuladoRepo,
-                                      CodigoService codigoService) {
+                                      CodigoService codigoService,
+                                      pt.acv.adega.processos.engarrafamento.ProcessoEngarrafamentoRepository engarrafamentoRepo) {
         this.repo = repo;
         this.castaRepo = castaRepo;
         this.contentorRepo = contentorRepo;
         this.bibRepo = bibRepo;
         this.stockRotuladoRepo = stockRotuladoRepo;
         this.codigoService = codigoService;
+        this.engarrafamentoRepo = engarrafamentoRepo;
     }
 
     @GetMapping
     public String listar(@RequestParam(required = false) Integer ano,
                          @RequestParam(required = false) String local,
                          @RequestParam(required = false) String vinho,
+                         @RequestParam(required = false) String tipo,
                          Model model) {
         List<VinhoEngarrafado> todos = repo.findAllByOrderByDataProducaoDesc();
+        Set<Long> bagInBox = idsBagInBox();
         // Onde estao as garrafas de cada vinho: sai dos contentores que o guardam.
         Map<Long, String> locaisPorVinho = locaisPorVinho();
 
@@ -65,6 +70,8 @@ public class VinhoEngarrafadoController {
             Integer anoV = v.getDataProducao() != null ? v.getDataProducao().getYear() : null;
             if (ano != null && !ano.equals(anoV)) continue;
             if (vinho != null && !vinho.isBlank() && !vinho.equals(v.getNome())) continue;
+            if (TIPO_GARRAFAS.equals(tipo) && bagInBox.contains(v.getId())) continue;
+            if (TIPO_PALETES.equals(tipo) && !bagInBox.contains(v.getId())) continue;
             if (local != null && !local.isBlank()) {
                 String onde = locaisPorVinho.getOrDefault(v.getId(), "");
                 if (!onde.contains(local)) continue;
@@ -90,9 +97,37 @@ public class VinhoEngarrafadoController {
         model.addAttribute("fAno", ano);
         model.addAttribute("fLocal", local);
         model.addAttribute("fVinho", vinho);
+        model.addAttribute("fTipo", tipo);
+        Map<String, String> tipos = new LinkedHashMap<>();
+        tipos.put(TIPO_GARRAFAS, "Garrafas");
+        tipos.put(TIPO_PALETES, "Paletes bag-in-box");
+        model.addAttribute("tiposEmbalagem", tipos);
+        model.addAttribute("bagInBox", bagInBox);
         model.addAttribute("totalGeral", todos.size());
         model.addAttribute("totalFiltrado", lista.size());
         return "produtos/engarrafados/lista";
+    }
+
+    static final String TIPO_GARRAFAS = "GARRAFAS";
+    static final String TIPO_PALETES = "PALETES";
+
+    /**
+     * Fichas que sao de bag-in-box: as que estao numa palete, ou que sairam de
+     * um enchimento de bag-in-box. As restantes sao garrafas.
+     */
+    private Set<Long> idsBagInBox() {
+        Set<Long> out = new java.util.HashSet<>();
+        for (ContentorBagInBox c : bibRepo.findAll()) {
+            if (c.getVinhoEmbaladoId() != null) out.add(c.getVinhoEmbaladoId());
+        }
+        Set<Long> processosBib = new java.util.HashSet<>();
+        for (var p : engarrafamentoRepo.findAll()) if (p.isBagInBox()) processosBib.add(p.getId());
+        for (VinhoEngarrafado v : repo.findAll()) {
+            if (v.getOrigemEngarrafamentoId() != null && processosBib.contains(v.getOrigemEngarrafamentoId())) {
+                out.add(v.getId());
+            }
+        }
+        return out;
     }
 
     /** Adegas/armazéns onde está cada vinho engarrafado, por id do vinho. */

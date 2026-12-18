@@ -10,7 +10,7 @@
 -->
 <div th:fragment="anoLocalVinho(acao)" class="card shadow-sm mb-3">
     <form method="get" th:action="@{${acao}}" class="card-body row g-2 align-items-end">
-        <div class="col-md-3">
+        <div th:class="${tiposEmbalagem != null} ? 'col-md-2' : 'col-md-3'">
             <label class="form-label small mb-1">Ano</label>
             <select name="ano" class="form-select form-select-sm">
                 <option value="">Todos os anos</option>
@@ -18,7 +18,7 @@
                         th:selected="${fAno != null and fAno == a}"></option>
             </select>
         </div>
-        <div class="col-md-4">
+        <div th:class="${tiposEmbalagem != null} ? 'col-md-3' : 'col-md-4'">
             <label class="form-label small mb-1">Adega / armazém</label>
             <select name="local" class="form-select form-select-sm">
                 <option value="">Todos</option>
@@ -34,13 +34,23 @@
                         th:selected="${v == fVinho}"></option>
             </select>
         </div>
+        <!-- Só nas páginas que o pedem (ex.: vinhos engarrafados): garrafas ou paletes bag-in-box. -->
+        <div class="col-md-2" th:if="${tiposEmbalagem != null}">
+            <label class="form-label small mb-1">Tipo</label>
+            <select name="tipo" class="form-select form-select-sm">
+                <option value="">Todos</option>
+                <option th:each="t : ${tiposEmbalagem}" th:value="${t.key}" th:text="${t.value}"
+                        th:selected="${t.key == fTipo}"></option>
+            </select>
+        </div>
         <div class="col-md-2">
             <button class="btn btn-sm btn-primary w-100"><i class="bi bi-funnel"></i> Filtrar</button>
         </div>
         <div class="col-12 d-flex align-items-center gap-2">
             <a th:href="@{${acao}}" class="btn btn-sm btn-outline-secondary">Limpar filtros</a>
             <span class="text-muted small"
-                  th:if="${fAno != null or (fLocal != null and !fLocal.isEmpty()) or (fVinho != null and !fVinho.isEmpty())}">
+                  th:if="${fAno != null or (fLocal != null and !fLocal.isEmpty()) or (fVinho != null and !fVinho.isEmpty())
+                           or (fTipo != null and !fTipo.isEmpty())}">
                 A mostrar <strong th:text="${totalFiltrado}">0</strong>
                 de <strong th:text="${totalGeral}">0</strong> fichas.
             </span>
