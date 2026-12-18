@@ -48,7 +48,9 @@ public class MostoController {
                          @RequestParam(required = false) String local,
                          @RequestParam(required = false) String vinho,
                          Model model) {
-        List<Mosto> todos = repo.findAllByOrderByDataProducaoDesc();
+        // So' mosto (em fermentacao / atestado): o vinho a granel tem o seu proprio mapa.
+        List<Mosto> todos = new ArrayList<>(repo.findAllByOrderByDataProducaoDesc());
+        todos.removeIf(m -> m.getEstado() == EstadoMosto.VINHO_GRANEL);
         List<Mosto> lista = filtrar(todos, ano, local, vinho);
         model.addAttribute("mostos", lista);
         preencherFiltros(model, todos, lista, ano, local, vinho);

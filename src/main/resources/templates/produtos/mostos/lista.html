@@ -13,7 +13,9 @@
             <i class="bi bi-plus-lg"></i> Saldo inicial
         </a>
     </div>
-    <p class="text-muted">Fichas geradas automaticamente pelos processos. O administrador pode registar o <strong>saldo inicial</strong> de uma adega a meio.</p>
+    <p class="text-muted">Fichas geradas automaticamente pelos processos. O administrador pode registar o <strong>saldo inicial</strong> de uma adega a meio.
+        Aqui só aparece mosto (em fermentação ou atestado); o que já passou a vinho está em
+        <a th:href="@{/produtos/mostos/vinhos-granel}">Vinhos a granel</a>.</p>
 
     <div th:replace="~{fragments/filtros :: anoLocalVinho('/produtos/mostos')}"></div>
 
