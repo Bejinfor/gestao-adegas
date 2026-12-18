@@ -4,6 +4,10 @@ Este guia explica como alojar a aplicação para lhe aceder **de qualquer lugar*
 A aplicação já está preparada para isso (configuração por variáveis de ambiente,
 `Dockerfile` incluído).
 
+> **Onde está hoje:** código em <https://github.com/Bejinfor/gestao-adegas> (branch `main`),
+> app e base de dados MySQL no Railway (`gestao-adegas-production.up.railway.app`).
+> Para levar a base de dados para outro servidor, ver `scripts/exportar-railway.sh`.
+
 ---
 
 ## ⚠️ Antes de mais — Segurança (obrigatório)
