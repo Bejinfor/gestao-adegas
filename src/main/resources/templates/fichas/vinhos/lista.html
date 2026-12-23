@@ -27,6 +27,37 @@
         <a th:if="${fPorCompletar}" th:href="@{/fichas/vinhos}" class="btn btn-sm btn-outline-dark">Ver todos</a>
     </div>
 
+    <div class="card shadow-sm mb-3">
+        <form method="get" th:action="@{/fichas/vinhos}" class="card-body row g-2 align-items-end">
+            <input type="hidden" name="porCompletar" th:if="${fPorCompletar}" value="true">
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Tipo</label>
+                <select name="tipo" class="form-select form-select-sm">
+                    <option value="">Todos os tipos</option>
+                    <option th:each="t : ${tipos}" th:value="${t}" th:text="${t.descricao}"
+                            th:selected="${fTipo == t}"></option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Ano</label>
+                <select name="ano" class="form-select form-select-sm">
+                    <option value="">Todos os anos</option>
+                    <option th:each="a : ${anos}" th:value="${a}" th:text="${a}"
+                            th:selected="${fAno != null and fAno == a}"></option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-sm btn-primary w-100"><i class="bi bi-funnel"></i> Filtrar</button>
+            </div>
+            <div class="col-md-4 d-flex align-items-center gap-2">
+                <a th:href="@{/fichas/vinhos}" class="btn btn-sm btn-outline-secondary">Limpar filtros</a>
+                <span class="text-muted small" th:if="${fTipo != null or fAno != null or fPorCompletar}">
+                    A mostrar <strong th:text="${vinhos.size()}">0</strong> de <strong th:text="${totalGeral}">0</strong> vinhos.
+                </span>
+            </div>
+        </form>
+    </div>
+
     <div class="card shadow-sm">
         <div class="table-responsive">
             <table class="table table-hover mb-0 align-middle">
@@ -60,7 +91,8 @@
                     </td>
                     <td sec:authorize="!hasRole('ADMIN')"></td>
                 </tr>
-                <tr th:if="${vinhos.isEmpty()}"><td colspan="7" class="text-center text-muted py-4">Sem vinhos registados.</td></tr>
+                <tr th:if="${vinhos.isEmpty()}"><td colspan="7" class="text-center text-muted py-4"
+                    th:text="${totalGeral > 0} ? 'Nenhum vinho com estes filtros.' : 'Sem vinhos registados.'">Sem vinhos registados.</td></tr>
                 </tbody>
             </table>
         </div>

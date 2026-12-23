@@ -27,13 +27,27 @@ public class VinhoController {
     }
 
     @GetMapping
-    public String listar(@RequestParam(required = false) Boolean porCompletar, Model model) {
+    public String listar(@RequestParam(required = false) Boolean porCompletar,
+                         @RequestParam(required = false) TipoVinho tipo,
+                         @RequestParam(required = false) Integer ano,
+                         Model model) {
         List<Vinho> todos = repo.findAllByOrderByNomeAscAnoDesc();
         long nPorCompletar = todos.stream().filter(Vinho::isPorCompletar).count();
-        model.addAttribute("vinhos", Boolean.TRUE.equals(porCompletar)
-                ? todos.stream().filter(Vinho::isPorCompletar).toList() : todos);
+        List<Vinho> lista = todos.stream()
+                .filter(v -> !Boolean.TRUE.equals(porCompletar) || v.isPorCompletar())
+                .filter(v -> tipo == null || tipo == v.getTipo())
+                .filter(v -> ano == null || ano.equals(v.getAno()))
+                .toList();
+        model.addAttribute("vinhos", lista);
         model.addAttribute("nPorCompletar", nPorCompletar);
         model.addAttribute("fPorCompletar", Boolean.TRUE.equals(porCompletar));
+        // Opcoes dos filtros: sempre da lista completa, para nao desaparecerem ao filtrar.
+        model.addAttribute("tipos", TipoVinho.values());
+        model.addAttribute("anos", todos.stream().map(Vinho::getAno).filter(java.util.Objects::nonNull)
+                .distinct().sorted(java.util.Comparator.reverseOrder()).toList());
+        model.addAttribute("fTipo", tipo);
+        model.addAttribute("fAno", ano);
+        model.addAttribute("totalGeral", todos.size());
         model.addAttribute("usos", service.usosPorVinho());
         return "fichas/vinhos/lista";
     }
