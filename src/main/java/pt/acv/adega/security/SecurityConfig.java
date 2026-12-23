@@ -35,6 +35,9 @@ public class SecurityConfig {
                 // caixas de escolha); criar, alterar e eliminar só o admin.
                 .requestMatchers("/fichas/castas/nova", "/fichas/castas/*/editar").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/fichas/castas", "/fichas/castas/*/eliminar").hasRole("ADMIN")
+                // Vinhos: escolher e' para todos; criar, alterar e eliminar so' o admin.
+                .requestMatchers("/fichas/vinhos/novo", "/fichas/vinhos/*/editar").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.POST, "/fichas/vinhos", "/fichas/vinhos/*/eliminar").hasRole("ADMIN")
                 // Saldo inicial de produtos (adega a meio): ver é para todos; alterar só admin.
                 .requestMatchers("/produtos/mostos/saldo-inicial", "/produtos/mostos/*/editar",
                         "/produtos/engarrafados/saldo-inicial", "/produtos/engarrafados/*/editar").hasRole("ADMIN")

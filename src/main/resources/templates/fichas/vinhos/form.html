@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt">
+<head th:replace="~{fragments/layout :: head('Vinho')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container">
+    <h3 class="mb-3" th:text="${vinho.id == null} ? 'Novo vinho' : 'Editar vinho'">Vinho</h3>
+
+    <div class="card shadow-sm"><div class="card-body">
+        <form th:action="@{/fichas/vinhos}" th:object="${vinho}" method="post" class="row g-3">
+            <input type="hidden" th:field="*{id}">
+            <input type="hidden" th:field="*{codigo}">
+            <input type="hidden" th:field="*{nomeOriginal}">
+
+            <div class="col-12" th:if="${#fields.hasGlobalErrors()}">
+                <div class="alert alert-danger py-2 mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></div>
+            </div>
+
+            <div class="col-md-3" th:if="${vinho.codigo != null}">
+                <label class="form-label">Código</label>
+                <input class="form-control" th:value="*{codigo}" disabled>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label">Nome *</label>
+                <input type="text" class="form-control" th:field="*{nome}" id="vn-nome" required maxlength="120"
+                       placeholder="Ex.: Reserva" oninput="previsao()">
+                <div class="form-text">Só o nome — o tipo e o ano juntam-se sozinhos.</div>
+                <div class="text-danger small" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Tipo *</label>
+                <select class="form-select" th:field="*{tipo}" id="vn-tipo" required onchange="previsao()">
+                    <option value="">—</option>
+                    <option th:each="t : ${tipos}" th:value="${t}" th:text="${t.descricao}"></option>
+                </select>
+                <div class="text-danger small" th:if="${#fields.hasErrors('tipo')}" th:errors="*{tipo}"></div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Ano *</label>
+                <input type="number" class="form-control" th:field="*{ano}" id="vn-ano" required min="1900" max="2100"
+                       placeholder="Ex.: 2024" oninput="previsao()">
+                <div class="text-danger small" th:if="${#fields.hasErrors('ano')}" th:errors="*{ano}"></div>
+            </div>
+            <div class="col-12">
+                <div class="alert alert-light border py-2 mb-0">
+                    Vai aparecer nos registos como: <strong id="vn-previsao" th:text="*{designacao} ?: '—'">—</strong>
+                    <div class="small text-muted mt-1" th:if="${vinho.nomeOriginal != null}"
+                         th:text="'Convertido do nome antigo: ' + ${vinho.nomeOriginal}"></div>
+                    <div class="small text-warning-emphasis mt-1" th:if="${usosDeste != null and usosDeste > 0}"
+                         th:text="'Ao guardar, o nome é atualizado nos ' + ${usosDeste} + ' registos que usam este vinho.'"></div>
+                </div>
+            </div>
+
+            <div class="col-12">
+                <button class="btn text-white" style="background-color:#6b1f2a;" type="submit">Guardar</button>
+                <a th:href="@{/fichas/vinhos}" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div></div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+    function previsao() {
+        const nome = document.getElementById('vn-nome').value.trim().replace(/\s+/g, ' ');
+        const sel = document.getElementById('vn-tipo');
+        const tipo = sel.value ? sel.options[sel.selectedIndex].text : '';
+        const ano = document.getElementById('vn-ano').value.trim();
+        document.getElementById('vn-previsao').textContent = [nome, tipo, ano].filter(Boolean).join(' ') || '—';
+    }
+</script>
+</body>
+</html>

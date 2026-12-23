@@ -35,16 +35,19 @@ public class PlaneamentoController {
     private final ProcessoMoagemRepository moagemRepo;
     private final LinhaPlaneamentoParcelaRepository linhaRepo;
     private final CodigoService codigoService;
+    private final pt.acv.adega.fichas.VinhoService vinhoService;
 
     public PlaneamentoController(PlaneamentoVinhoRepository repo, ProcessoAnaliseMaturacaoRepository maturacaoRepo,
                                  ParcelaRepository parcelaRepo, ProcessoMoagemRepository moagemRepo,
-                                 LinhaPlaneamentoParcelaRepository linhaRepo, CodigoService codigoService) {
+                                 LinhaPlaneamentoParcelaRepository linhaRepo, CodigoService codigoService,
+                                 pt.acv.adega.fichas.VinhoService vinhoService) {
         this.repo = repo;
         this.maturacaoRepo = maturacaoRepo;
         this.parcelaRepo = parcelaRepo;
         this.moagemRepo = moagemRepo;
         this.linhaRepo = linhaRepo;
         this.codigoService = codigoService;
+        this.vinhoService = vinhoService;
     }
 
     @GetMapping
@@ -110,6 +113,22 @@ public class PlaneamentoController {
                           RedirectAttributes ra) {
         // Descarta linhas submetidas sem parcela.
         plano.getLinhas().removeIf(l -> l.getParcela() == null);
+
+        // O vinho escolhe-se da tabela de vinhos e o tipo vem de la'. Um planeamento
+        // antigo com um nome que ainda nao esta na tabela pode manter-se como estava.
+        var vinho = vinhoService.porDesignacao(plano.getNomeVinho());
+        if (vinho.isPresent()) {
+            plano.setNomeVinho(vinho.get().getDesignacao());
+            plano.setTipoVinho(vinho.get().getTipo());
+        } else {
+            String antes = plano.getId() == null ? null
+                    : repo.findById(plano.getId()).map(PlaneamentoVinho::getNomeVinho).orElse(null);
+            if (plano.getNomeVinho() == null || !plano.getNomeVinho().equals(antes)) {
+                result.rejectValue("nomeVinho", "tabela", "Escolha um vinho da tabela de vinhos (Fichas → Vinhos).");
+            } else {
+                repo.findById(plano.getId()).ifPresent(e -> plano.setTipoVinho(e.getTipoVinho()));
+            }
+        }
 
         if (result.hasErrors()) {
             preencherOpcoes(model, plano.getId());

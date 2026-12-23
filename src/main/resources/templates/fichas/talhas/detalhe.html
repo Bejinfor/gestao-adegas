@@ -111,8 +111,8 @@
                     <input type="number" step="0.01" min="0.01" class="form-control" name="litros" required>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label">Nome do vinho <span class="text-muted small">(se vinho)</span></label>
-                    <input type="text" class="form-control" name="vinhoNome" placeholder="opcional">
+                    <label class="form-label">Vinho <span class="text-muted small">(se vinho)</span></label>
+                    <th:block th:replace="~{fragments/vinho :: seletor('vinhoNome', null, false, '')}"></th:block>
                 </div>
                 <div class="col-12">
                     <button class="btn text-white" style="background-color:#6b1f2a;" type="submit">

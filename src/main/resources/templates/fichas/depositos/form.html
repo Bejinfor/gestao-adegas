@@ -75,8 +75,7 @@
             </div>
             <div class="col-md-5" th:if="${conteudo == null or conteudo.isEmpty()}" id="grpVinhoNome">
                 <label class="form-label">Vinho que lá está</label>
-                <input type="text" class="form-control" name="vinhoNome" id="dep-vinho"
-                       placeholder="Ex.: Vinho de Talha Tinto 2025" autocomplete="off">
+                <th:block th:replace="~{fragments/vinho :: seletor('vinhoNome', null, false, 'dep-vinho')}"></th:block>
                 <div class="form-text">Cria a ficha do produto com os litros indicados acima.</div>
             </div>
             <div class="col-md-4" th:if="${conteudo == null or conteudo.isEmpty()}" id="grpEstadoConteudo">

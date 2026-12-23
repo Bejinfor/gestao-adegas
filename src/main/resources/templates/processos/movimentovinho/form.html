@@ -65,12 +65,16 @@
 
             <div class="col-md-6" id="grpNome">
                 <label class="form-label">Nome do vinho</label>
-                <input type="text" class="form-control" th:field="*{nomeVinho}" id="mv-nome" placeholder="Nome do vinho"
-                       list="mv-nomes-conhecidos" autocomplete="off">
-                <datalist id="mv-nomes-conhecidos">
-                    <option th:each="n : ${nomesConhecidos}" th:value="${n}"></option>
-                </datalist>
-                <div class="form-text">Escolha um vinho existente ou escreva um novo (entrada externa).</div>
+                <div id="grpNomeTabela" class="mb-1">
+                    <select class="form-select" id="mv-nome-tabela"
+                            onchange="document.getElementById('mv-nome').value = this.value;">
+                        <option value="">— escolher vinho da tabela —</option>
+                        <option th:each="v : ${vinhosTabela}" th:value="${v.designacao}" th:text="${v.rotulo}"
+                                th:selected="${v.designacao == mov.nomeVinho}"></option>
+                    </select>
+                    <div class="form-text">Na entrada, escolha o vinho da <a th:href="@{/fichas/vinhos}" target="_blank">tabela de vinhos</a>.</div>
+                </div>
+                <input type="text" class="form-control" th:field="*{nomeVinho}" id="mv-nome" placeholder="Nome do vinho" readonly>
             </div>
 
             <!-- ORIGEM (SAÍDA / TRANSFEGA / INTRA-EMPRESA a granel) -->
@@ -335,8 +339,8 @@
         document.getElementById('lblDestino').textContent = intra
             ? 'Talha/depósito de destino (no local escolhido)' : 'Recipiente de destino (no local)';
         document.getElementById('lblData').textContent = intra ? 'Data da transferência' : 'Início';
-        // Nome: editável só na entrada; nas outras vem do vinho escolhido.
-        document.getElementById('mv-nome').readOnly = !entrada;
+        // Nome: na entrada escolhe-se da tabela de vinhos; nas outras vem do vinho escolhido.
+        ver('grpNomeTabela', entrada);
 
         // Campos obrigatórios só quando estão visíveis (senão o browser bloqueia sem explicar).
         obrigatorio(document.getElementById('mv-litros'), granel);

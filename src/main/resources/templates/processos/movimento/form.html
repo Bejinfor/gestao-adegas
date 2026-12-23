@@ -57,12 +57,8 @@
 
             <!-- ENTRADA: nome do vinho comprado (nao vem de nenhuma moagem) -->
             <div class="col-md-6" id="grpNomeVinho">
-                <label class="form-label">Nome do vinho/mosto *</label>
-                <input type="text" class="form-control" th:field="*{nomeVinho}"
-                       list="mv-nomes-conhecidos" autocomplete="off" placeholder="Ex.: Tinto comprado 2026">
-                <datalist id="mv-nomes-conhecidos">
-                    <option th:each="n : ${nomesConhecidos}" th:value="${n}"></option>
-                </datalist>
+                <label class="form-label">Vinho/mosto *</label>
+                <th:block th:replace="~{fragments/vinho :: seletor('nomeVinho', *{nomeVinho}, false, '')}"></th:block>
                 <div class="form-text">Sem nome, o mosto comprado não aparece nas fases seguintes.</div>
             </div>
 

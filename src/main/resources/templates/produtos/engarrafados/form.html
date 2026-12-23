@@ -18,8 +18,8 @@
                 <input class="form-control" th:value="*{codigo}" disabled>
             </div>
             <div class="col-md-6">
-                <label class="form-label">Nome do vinho *</label>
-                <input type="text" class="form-control" th:field="*{nome}" required>
+                <label class="form-label">Vinho *</label>
+                <th:block th:replace="~{fragments/vinho :: seletor('nome', *{nome}, true, '')}"></th:block>
                 <div class="text-danger small" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></div>
             </div>
             <div class="col-md-3">

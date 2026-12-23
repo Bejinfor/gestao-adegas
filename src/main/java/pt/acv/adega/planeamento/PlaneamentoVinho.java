@@ -27,7 +27,8 @@ public class PlaneamentoVinho extends BaseEntity {
     private String nomeVinho;
 
     @Enumerated(EnumType.STRING)
-    @Column(length = 12)
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.VARCHAR)
+    @Column(length = 20)
     private TipoVinho tipoVinho;
 
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)

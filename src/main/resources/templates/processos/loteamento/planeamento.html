@@ -25,9 +25,8 @@
                 </select>
             </div>
             <div class="col-md-8">
-                <label class="form-label">Nome do vinho a construir *</label>
-                <input type="text" class="form-control" name="nome" id="lt-nome" required
-                       placeholder="Ex.: Talha Reserva 2026">
+                <label class="form-label">Vinho a construir *</label>
+                <th:block th:replace="~{fragments/vinho :: seletor('nome', null, true, 'lt-nome')}"></th:block>
                 <div class="form-text">
                     O código do lote é gerado automaticamente. O nome tem de ser único — não pode repetir
                     outro vinho a granel, loteado ou não.

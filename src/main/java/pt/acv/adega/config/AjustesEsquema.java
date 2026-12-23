@@ -48,6 +48,9 @@ public class AjustesEsquema implements CommandLineRunner {
             ajustar(tc[0] + "." + tc[1] + " -> LONGBLOB",
                     "ALTER TABLE " + tc[0] + " MODIFY " + tc[1] + " LONGBLOB NULL");
         }
+        // O tipo de vinho passou a ter Palhete e Rosado; a coluna pode ser enum('BRANCO','TINTO','ESPUMANTE').
+        ajustar("planeamento_vinho.tipo_vinho -> VARCHAR(20)",
+                "ALTER TABLE planeamento_vinho MODIFY tipo_vinho VARCHAR(20) NULL");
     }
 
     private void ajustar(String nome, String sql) {

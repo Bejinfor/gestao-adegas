@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="pt">
+<body>
+
+<!--
+    Escolha do vinho a partir da tabela de vinhos (Fichas → Vinhos). O valor
+    enviado é a designação ("Reserva Tinto 2024"), o mesmo texto que os
+    registos guardam. A lista vem de VinhosNoModelo (todas as páginas).
+
+    campo       nome do parâmetro do formulário (ex.: 'vinhoNome')
+    valor       valor atual (ao editar)
+    obrigatorio true/false
+    idCampo     id do elemento (para o JavaScript da página), ou ''
+-->
+<th:block th:fragment="seletor(campo, valor, obrigatorio, idCampo)">
+    <select class="form-select" th:name="${campo}" th:id="${idCampo != '' ? idCampo : null}" th:required="${obrigatorio}">
+        <option value="">— escolher vinho da tabela —</option>
+        <!-- Registo antigo com um nome que não está na tabela: não se perde ao editar. -->
+        <option th:if="${valor != null and valor != '' and !#lists.contains(vinhosTabela.![designacao], valor)}"
+                th:value="${valor}" th:text="${valor} + ' (antigo — não está na tabela de vinhos)'" selected></option>
+        <option th:each="v : ${vinhosTabela}" th:value="${v.designacao}"
+                th:text="${v.rotulo} + (${v.porCompletar} ? '  ⚠ por completar' : '')"
+                th:selected="${v.designacao == valor}"></option>
+    </select>
+    <div class="form-text">
+        Escolha da <a th:href="@{/fichas/vinhos}" target="_blank">tabela de vinhos</a>.
+        <span sec:authorize="hasRole('ADMIN')">Não está lá?
+            <a th:href="@{/fichas/vinhos/novo}" target="_blank">Criar vinho</a> e depois atualize esta página.</span>
+        <span sec:authorize="!hasRole('ADMIN')">Se faltar, peça ao administrador para o criar.</span>
+    </div>
+</th:block>
+
+</body>
+</html>

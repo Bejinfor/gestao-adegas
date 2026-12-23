@@ -16,14 +16,13 @@
             <!-- Cabeçalho do vinho -->
             <div class="row g-3">
                 <div class="col-md-5">
-                    <label class="form-label">Nome do vinho <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" required placeholder="Ex.: Talha Tinto 2026"
-                           th:classappend="${#fields.hasErrors('nomeVinho')} ? 'is-invalid'" th:field="*{nomeVinho}">
-                    <div class="invalid-feedback" th:if="${#fields.hasErrors('nomeVinho')}" th:errors="*{nomeVinho}"></div>
+                    <label class="form-label">Vinho <span class="text-danger">*</span></label>
+                    <th:block th:replace="~{fragments/vinho :: seletor('nomeVinho', *{nomeVinho}, true, '')}"></th:block>
+                    <div class="text-danger small" th:if="${#fields.hasErrors('nomeVinho')}" th:errors="*{nomeVinho}"></div>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Tipo de vinho</label>
-                    <select class="form-select" th:field="*{tipoVinho}">
+                    <select class="form-select" th:field="*{tipoVinho}" disabled title="Vem do vinho escolhido">
                         <option th:value="${null}">—</option>
                         <option th:each="t : ${tipos}" th:value="${t}" th:text="${t.descricao}"></option>
                     </select>
