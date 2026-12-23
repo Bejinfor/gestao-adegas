@@ -42,7 +42,7 @@ public class ProcessoCertificacao extends Processo {
     private String itensIdsCsv;
 
     /** Descrição legível dos itens certificados. */
-    @Column(length = 1000)
+    @Column(length = 2000)
     private String itensDescricao;
 
     /**
@@ -91,7 +91,8 @@ public class ProcessoCertificacao extends Processo {
     private Long contentorId;
 
     /** Descrição legível do contentor (nome + local), para o resumo. */
-    @Column(length = 200)
+    /** Lista dos contentores (podem ser varios) — por isso 2000 e nao 200. */
+    @Column(length = 2000)
     private String contentorDescricao;
 
     /** Quantas garrafas foram tiradas para certificação. */

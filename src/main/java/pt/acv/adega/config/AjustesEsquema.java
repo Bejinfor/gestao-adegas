@@ -48,6 +48,11 @@ public class AjustesEsquema implements CommandLineRunner {
             ajustar(tc[0] + "." + tc[1] + " -> LONGBLOB",
                     "ALTER TABLE " + tc[0] + " MODIFY " + tc[1] + " LONGBLOB NULL");
         }
+        // A certificacao de engarrafado passou a ter varios contentores: as descricoes cresceram.
+        ajustar("processo_certificacao.contentor_descricao -> VARCHAR(2000)",
+                "ALTER TABLE processo_certificacao MODIFY contentor_descricao VARCHAR(2000) NULL");
+        ajustar("processo_certificacao.itens_descricao -> VARCHAR(2000)",
+                "ALTER TABLE processo_certificacao MODIFY itens_descricao VARCHAR(2000) NULL");
         // O tipo de vinho passou a ter Palhete e Rosado; a coluna pode ser enum('BRANCO','TINTO','ESPUMANTE').
         ajustar("planeamento_vinho.tipo_vinho -> VARCHAR(20)",
                 "ALTER TABLE planeamento_vinho MODIFY tipo_vinho VARCHAR(20) NULL");

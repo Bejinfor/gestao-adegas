@@ -223,6 +223,9 @@ public class CertificacaoController {
             }
         }
 
+        // As descricoes sao so' para ler: se passarem do tamanho da coluna, cortam-se.
+        cert.setItensDescricao(limitar(cert.getItensDescricao(), 2000));
+        cert.setContentorDescricao(limitar(cert.getContentorDescricao(), 2000));
         repo.save(cert);
         ra.addFlashAttribute("sucesso", "Certificação guardada: " + cert.getCodigo());
         return "redirect:/processos/certificacao/" + cert.getId();
@@ -360,6 +363,10 @@ public class CertificacaoController {
         row.put("vinhoRotulo", rotulos.getOrDefault(nome, nome));
         row.put("label", label);
         return row;
+    }
+
+    private static String limitar(String s, int max) {
+        return s == null || s.length() <= max ? s : s.substring(0, max - 1) + "…";
     }
 
     private boolean isAdmin(Authentication auth) {
