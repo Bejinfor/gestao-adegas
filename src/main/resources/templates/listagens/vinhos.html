@@ -45,18 +45,18 @@
                     <option th:each="t : ${tipos}" th:value="${t}" th:text="${t.descricao}" th:selected="${t == fTipo}"></option>
                 </select>
             </div>
-            <div class="col-md-2">
-                <label class="form-label small mb-1">Nome</label>
-                <select name="nome" class="form-select form-select-sm">
-                    <option value="">Todos</option>
-                    <option th:each="n : ${nomes}" th:value="${n}" th:text="${n}" th:selected="${n == fNome}"></option>
-                </select>
-            </div>
             <div class="col-md-1">
                 <label class="form-label small mb-1">Ano</label>
                 <select name="ano" class="form-select form-select-sm">
                     <option value="">Todos</option>
                     <option th:each="a : ${anos}" th:value="${a}" th:text="${a}" th:selected="${fAno != null and fAno == a}"></option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Nome</label>
+                <select name="nome" class="form-select form-select-sm">
+                    <option value="">Todos</option>
+                    <option th:each="n : ${nomes}" th:value="${n}" th:text="${n}" th:selected="${n == fNome}"></option>
                 </select>
             </div>
             <div class="col-md-1">
