@@ -108,7 +108,7 @@ public class ExistenciasVinhoService {
                     boolean granel = m.getEstado() == EstadoMosto.VINHO_GRANEL;
                     if (granel != (produto == Produto.GRANEL)) continue;
                     out.add(new Linha(produto, nome(m.getVinhoNome()), m.getLocalizacao(), m.getLocalNome(),
-                            m.getLitros(), "L", granel && m.isCertificado(), granel ? m.getValidadeCertificacao() : null));
+                            m.getLitros(), "L", m.isCertificado(), m.isCertificado() ? m.getValidadeCertificacao() : null));
                 }
             }
             case ENGARRAFADO, ROTULADO -> {
@@ -202,8 +202,7 @@ public class ExistenciasVinhoService {
                 };
                 if (naquelaData != produto) continue;
 
-                ProcessoCertificacao cert = produto == Produto.MOSTO ? null
-                        : certificacaoValida(certificacoes, vinho, produto == Produto.GRANEL, data);
+                ProcessoCertificacao cert = certificacaoValida(certificacoes, vinho, fasesQueContam(produto), data);
                 String unidade = switch (tipo) { case TALHA, DEPOSITO -> "L"; case PALETE_BIB -> "bag-in-box"; default -> "garrafas"; };
                 out.add(new Linha(produto, nome(vinho), r.nome(), r.local(), saldo, unidade,
                         cert != null, cert != null ? cert.getValidade() : null));
@@ -318,11 +317,24 @@ public class ExistenciasVinhoService {
         return out;
     }
 
+    /**
+     * Que certificacoes contam para cada produto. O mosto certificado continua
+     * certificado depois de passar a granel (e' a mesma ficha).
+     */
+    private static Set<AlvoCertificacao> fasesQueContam(Produto produto) {
+        return switch (produto) {
+            case MOSTO -> Set.of(AlvoCertificacao.MOSTO);
+            case GRANEL -> Set.of(AlvoCertificacao.MOSTO, AlvoCertificacao.GRANEL);
+            default -> Set.of(AlvoCertificacao.ENGARRAFADO);
+        };
+    }
+
     /** Certificacao aprovada, fechada ate' a data e valida nessa data, para o vinho e a fase. */
-    private ProcessoCertificacao certificacaoValida(List<ProcessoCertificacao> lista, String vinho, boolean granel, LocalDate data) {
+    private ProcessoCertificacao certificacaoValida(List<ProcessoCertificacao> lista, String vinho,
+                                                    Set<AlvoCertificacao> fases, LocalDate data) {
         if (vinho == null) return null;
         for (ProcessoCertificacao p : lista) {
-            if ((p.getAlvo() == AlvoCertificacao.GRANEL) != granel) continue;
+            if (!fases.contains(p.getAlvo())) continue;
             if (p.getDataFecho().toLocalDate().isAfter(data)) continue;
             if (p.getValidade() != null && p.getValidade().isBefore(data)) continue;
             if (vinhosDa(p).contains(vinho)) return p;
@@ -333,7 +345,7 @@ public class ExistenciasVinhoService {
     /** Nomes dos vinhos certificados num processo. */
     private Set<String> vinhosDa(ProcessoCertificacao p) {
         Set<String> out = new HashSet<>();
-        if (p.getAlvo() == AlvoCertificacao.GRANEL) {
+        if (p.getAlvo().isRecipiente()) {
             if (p.getVinhoGranel() != null && p.getVinhoGranel().getVinhoNome() != null) out.add(p.getVinhoGranel().getVinhoNome());
             for (Long id : ids(p.getItensIdsCsv())) mostoRepo.findById(id).map(Mosto::getVinhoNome).ifPresent(out::add);
         } else {

@@ -49,7 +49,7 @@ public class CertificacaoService {
 
         // Vinho engarrafado (novo): certificam-se exatamente os contentores marcados.
         List<Long> contentores = idsContentores(p);
-        if (p.getAlvo() != AlvoCertificacao.GRANEL && !contentores.isEmpty()) {
+        if (!p.getAlvo().isRecipiente() && !contentores.isEmpty()) {
             boolean ok = p.getResultado() == ResultadoCertificacao.APROVADO;
             for (Long cid : contentores) marcarContentor(p, cid, ok, true);
             acertarVinhosEngarrafados(p, contentores, ok);
@@ -63,14 +63,14 @@ public class CertificacaoService {
         List<Long> ids = idsParaCertificar(p);
         // Contentor cheio a mao na ficha: nao ha ficha de vinho engarrafado, por
         // isso certifica-se o proprio contentor.
-        boolean soContentor = ids.isEmpty() && p.getAlvo() != AlvoCertificacao.GRANEL
+        boolean soContentor = ids.isEmpty() && !p.getAlvo().isRecipiente()
                 && p.getContentorId() != null;
         if (ids.isEmpty() && !soContentor) throw new CertificacaoException("Indique pelo menos um "
-                + (p.getAlvo() == AlvoCertificacao.GRANEL ? "depósito a certificar." : "lote engarrafado a certificar."));
+                + (p.getAlvo().isRecipiente() ? "talha / depósito a certificar." : "lote engarrafado a certificar."));
 
         boolean aprovado = p.getResultado() == ResultadoCertificacao.APROVADO;
         for (Long itemId : ids) {
-            if (p.getAlvo() == AlvoCertificacao.GRANEL) {
+            if (p.getAlvo().isRecipiente()) {
                 Mosto m = mostoRepo.findById(itemId).orElse(null);
                 if (m != null) { m.setCertificado(aprovado); m.setValidadeCertificacao(aprovado ? p.getValidade() : null); mostoRepo.save(m); }
             } else {
@@ -100,7 +100,7 @@ public class CertificacaoService {
                 .orElseThrow(() -> new CertificacaoException("Certificação não encontrada."));
         if (p.getEstado() == EstadoProcesso.ABERTO) return;
         List<Long> contentores = idsContentores(p);
-        if (p.getAlvo() != AlvoCertificacao.GRANEL && !contentores.isEmpty()) {
+        if (!p.getAlvo().isRecipiente() && !contentores.isEmpty()) {
             for (Long cid : contentores) marcarContentor(p, cid, false, false);
             acertarVinhosEngarrafados(p, contentores, false);
             p.setEstado(EstadoProcesso.ABERTO);
@@ -109,11 +109,11 @@ public class CertificacaoService {
             return;
         }
         List<Long> paraLimpar = idsParaCertificar(p);
-        if (paraLimpar.isEmpty() && p.getAlvo() != AlvoCertificacao.GRANEL && p.getContentorId() != null) {
+        if (paraLimpar.isEmpty() && !p.getAlvo().isRecipiente() && p.getContentorId() != null) {
             marcarSoOContentor(p, false);
         }
         for (Long itemId : paraLimpar) {
-            if (p.getAlvo() == AlvoCertificacao.GRANEL) {
+            if (p.getAlvo().isRecipiente()) {
                 Mosto m = mostoRepo.findById(itemId).orElse(null);
                 if (m != null) { m.setCertificado(false); m.setValidadeCertificacao(null); mostoRepo.save(m); }
             } else {
@@ -265,7 +265,7 @@ public class CertificacaoService {
             for (String s : p.getItensIdsCsv().split(",")) {
                 try { ids.add(Long.valueOf(s.trim())); } catch (Exception ignored) { }
             }
-        } else if (p.getAlvo() == AlvoCertificacao.GRANEL && p.getVinhoGranel() != null) {
+        } else if (p.getAlvo().isRecipiente() && p.getVinhoGranel() != null) {
             ids.add(p.getVinhoGranel().getId());
         } else if (p.getEngarrafado() != null) {
             ids.add(p.getEngarrafado().getId());

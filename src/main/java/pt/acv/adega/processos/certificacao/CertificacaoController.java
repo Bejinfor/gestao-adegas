@@ -125,7 +125,8 @@ public class CertificacaoController {
             preencherOpcoes(model);
             return "processos/certificacao/form";
         }
-        boolean granel = cert.getAlvo() == AlvoCertificacao.GRANEL;
+        // Mosto e granel certificam-se nas talhas/depositos; o engarrafado nos contentores.
+        boolean granel = cert.getAlvo() != null && cert.getAlvo().isRecipiente();
         boolean selecaoFeita = false;
 
         if (granel && cert.getItemIds() != null && !cert.getItemIds().isEmpty()) {
@@ -296,7 +297,7 @@ public class CertificacaoController {
         armazemRepo.findAllByOrderByNomeAsc().forEach(a -> locais.add(Map.of("ref", "ARMAZEM:" + a.getId(), "nome", "Armazém " + a.getNome())));
         model.addAttribute("locais", locais);
 
-        // GRANEL: depósitos/talhas com vinho a granel ainda NÃO certificado, por local + vinho.
+        // MOSTO e GRANEL: talhas/depósitos com mosto ou vinho a granel ainda NÃO certificado, por local + vinho.
         Map<Long, PlaneamentoVinho> moagemPlano = new HashMap<>();
         for (ProcessoMoagem mo : moagemRepo.findAll()) {
             if (mo.getPlano() != null) moagemPlano.put(mo.getId(), mo.getPlano());
@@ -306,8 +307,10 @@ public class CertificacaoController {
             if (lt.getCodigo() != null) lotePorCodigo.put(lt.getCodigo(), lt);
         }
         List<Map<String, Object>> granel = new ArrayList<>();
-        for (Mosto m : mostoRepo.findByEstadoOrderByDataProducaoDesc(EstadoMosto.VINHO_GRANEL)) {
-            if (m.isCertificado()) continue;
+        List<Mosto> mostosEGranel = new ArrayList<>();
+        for (EstadoMosto est : EstadoMosto.values()) mostosEGranel.addAll(mostoRepo.findByEstadoOrderByDataProducaoDesc(est));
+        for (Mosto m : mostosEGranel) {
+            if (m.isCertificado() || m.getLitros() == null || m.getLitros().signum() <= 0) continue;
             String localRef = null;
             String local = "—";
             if (m.getTalha() != null && m.getTalha().getAdega() != null) {
@@ -325,6 +328,7 @@ public class CertificacaoController {
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("id", m.getId());
             row.put("localRef", localRef);
+            row.put("fase", m.getEstado() == EstadoMosto.VINHO_GRANEL ? "GRANEL" : "MOSTO");
             row.put("vinho", nome);
             row.put("vinhoRotulo", rotulos.getOrDefault(nome, nome));
             row.put("label", m.getCodigo() + " · " + local + " · " + (m.getLitros() == null ? "0" : m.getLitros().toPlainString()) + " L");

@@ -16,7 +16,7 @@
 
             <div class="col-md-3">
                 <label class="form-label">Fase do produto *</label>
-                <select class="form-select" th:field="*{alvo}" id="cert-alvo" onchange="toggleAlvo()">
+                <select class="form-select" th:field="*{alvo}" id="cert-alvo" onchange="toggleAlvo(); popularVinhosGranel();">
                     <option th:each="a : ${alvos}" th:value="${a}" th:text="${a.descricao}"></option>
                 </select>
             </div>
@@ -37,7 +37,7 @@
             </div>
 
             <div class="col-12 grp-granel">
-                <label class="form-label">Depósitos por certificar (marque os que vai certificar; escolha a amostra CVR/IVV)</label>
+                <label class="form-label">Talhas / depósitos por certificar (marque os que vai certificar; escolha a amostra CVR/IVV)</label>
                 <div class="border rounded p-2" id="cert-granel-itens"><span class="text-muted small">Escolha a adega e o vinho.</span></div>
             </div>
 
@@ -227,7 +227,8 @@
     function popularVinhosGranel() {
         const local = document.getElementById('cert-adega').value;
         const sel = document.getElementById('cert-vinho');
-        const linhas = local ? granelDisponivel.filter(function (m) { return m.localRef === local; }) : [];
+        const fase = document.getElementById('cert-alvo').value;
+        const linhas = local ? granelDisponivel.filter(function (m) { return m.localRef === local && m.fase === fase; }) : [];
         sel.innerHTML = opcoesVinho(linhas, sel.value);
         filtrarGranel();
     }
@@ -236,18 +237,21 @@
         const local = document.getElementById('cert-adega').value;
         const vinho = document.getElementById('cert-vinho').value;
         const box = document.getElementById('cert-granel-itens');
+        const fase = document.getElementById('cert-alvo').value;
+        const mosto = fase === 'MOSTO';
         if (!local) { box.innerHTML = '<span class="text-muted small">Escolha a adega ou o armazém.</span>'; return; }
         if (!vinho) {
-            const ha = granelDisponivel.some(function (m) { return m.localRef === local; });
-            box.innerHTML = '<span class="text-muted small">' + (ha ? 'Escolha o vinho.' : 'Sem vinho a granel por certificar neste local.') + '</span>';
+            const ha = granelDisponivel.some(function (m) { return m.localRef === local && m.fase === fase; });
+            box.innerHTML = '<span class="text-muted small">' + (ha ? 'Escolha o vinho.'
+                : (mosto ? 'Sem mosto por certificar neste local.' : 'Sem vinho a granel por certificar neste local.')) + '</span>';
             return;
         }
-        const lista = granelDisponivel.filter(function (m) { return m.localRef === local && m.vinho === vinho; });
+        const lista = granelDisponivel.filter(function (m) { return m.localRef === local && m.vinho === vinho && m.fase === fase; });
         box.innerHTML = lista.map(function (m) { return linhaItem(m.id, m.label); }).join('');
     }
 
     function toggleAlvo() {
-        const granel = (document.getElementById('cert-alvo').value === 'GRANEL');
+        const granel = (document.getElementById('cert-alvo').value !== 'ENGARRAFADO');
         document.querySelectorAll('.grp-granel').forEach(function (e) { e.style.display = granel ? '' : 'none'; });
         document.querySelectorAll('.grp-eng').forEach(function (e) { e.style.display = granel ? 'none' : ''; });
     }
@@ -255,7 +259,7 @@
     document.addEventListener('DOMContentLoaded', function () {
         // Engarrafado: tem de haver pelo menos um contentor marcado para certificar.
         document.querySelector('form[action$="/processos/certificacao"]').addEventListener('submit', function (ev) {
-            if (document.getElementById('cert-alvo').value === 'GRANEL') return;
+            if (document.getElementById('cert-alvo').value !== 'ENGARRAFADO') return;
             const caixas = document.querySelectorAll('input[name="contentorIds"]');
             const algum = Array.prototype.some.call(caixas, function (c) { return c.checked; });
             if (caixas.length && !algum) {

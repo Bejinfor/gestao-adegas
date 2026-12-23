@@ -24,7 +24,8 @@ public class ProcessoCertificacao extends Processo {
     public static final Fase FASE = Fase.FASE_5;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 15)
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.VARCHAR)
+    @Column(nullable = false, length = 20)
     private AlvoCertificacao alvo = AlvoCertificacao.GRANEL;
 
     /** Amostra enviada ao CVR/IVV (a granel): um dos mostos certificados. */
@@ -187,7 +188,7 @@ public class ProcessoCertificacao extends Processo {
 
     @Transient
     public String getAlvoDescricao() {
-        if (alvo == AlvoCertificacao.GRANEL) return vinhoGranel != null ? vinhoGranel.getCodigo() : "—";
+        if (alvo != null && alvo.isRecipiente()) return vinhoGranel != null ? vinhoGranel.getCodigo() : "—";
         return engarrafado != null ? (engarrafado.getCodigo() + " · " + engarrafado.getNome()) : "—";
     }
 }

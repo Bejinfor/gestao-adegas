@@ -116,10 +116,10 @@
 
 <div th:replace="~{fragments/layout :: scripts}"></div>
 <script>
-    // A certificacao so' se escolhe no vinho a granel e no engarrafado.
+    // A certificacao escolhe-se no mosto, no vinho a granel e no engarrafado.
     function certVisivel() {
         const p = document.getElementById('sel-produto').value;
-        document.getElementById('grp-cert').style.display = (p === 'GRANEL' || p === 'ENGARRAFADO') ? '' : 'none';
+        document.getElementById('grp-cert').style.display = (p !== 'ROTULADO') ? '' : 'none';
     }
     certVisivel();
 </script>

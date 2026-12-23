@@ -43,7 +43,7 @@ public class VinhosExistentesController {
                          Model model) {
         LocalDate hoje = LocalDate.now();
         boolean passado = data != null && data.isBefore(hoje);
-        boolean temCertificacao = produto == Produto.GRANEL || produto == Produto.ENGARRAFADO;
+        boolean temCertificacao = produto != Produto.ROTULADO;
 
         List<Vinho> tabela = vinhoRepo.findAllByOrderByNomeAscAnoDesc();
         Map<String, Vinho> porDesignacao = new HashMap<>();

@@ -53,6 +53,9 @@ public class AjustesEsquema implements CommandLineRunner {
                 "ALTER TABLE processo_certificacao MODIFY contentor_descricao VARCHAR(2000) NULL");
         ajustar("processo_certificacao.itens_descricao -> VARCHAR(2000)",
                 "ALTER TABLE processo_certificacao MODIFY itens_descricao VARCHAR(2000) NULL");
+        // A fase do produto na certificacao passou a ter Mosto; a coluna pode ser enum('GRANEL','ENGARRAFADO').
+        ajustar("processo_certificacao.alvo -> VARCHAR(20)",
+                "ALTER TABLE processo_certificacao MODIFY alvo VARCHAR(20) NOT NULL");
         // O tipo de vinho passou a ter Palhete e Rosado; a coluna pode ser enum('BRANCO','TINTO','ESPUMANTE').
         ajustar("planeamento_vinho.tipo_vinho -> VARCHAR(20)",
                 "ALTER TABLE planeamento_vinho MODIFY tipo_vinho VARCHAR(20) NULL");
