@@ -83,7 +83,8 @@ public class DepositoController {
             String nome = m.getVinhoNome() != null && !m.getVinhoNome().isBlank()
                     ? m.getVinhoNome() : "(vinho sem nome)";
             partes.add(nome + " — " + lit + " L · " + m.getEstado().getDescricao()
-                    + (castas != null && !"—".equals(castas) ? " (" + castas + ")" : ""));
+                    + (castas != null && !"—".equals(castas) ? " (" + castas + ")" : "")
+                    + (m.getCertificacaoTexto() != null ? " · " + m.getCertificacaoTexto() : ""));
         }
         return String.join(" · ", partes);
     }

@@ -37,6 +37,31 @@ public class MovimentoStockService {
                 litros, "L", d.getVolumeAtualLitros(), origem, descricao, vinho);
     }
 
+    /**
+     * Regista no historico da talha/deposito um acontecimento sem litros (ex.:
+     * a certificacao do vinho que la esta).
+     */
+    public void nota(Talha t, Deposito d, String origem, String descricao, String vinho) {
+        notaEm(t, d, origem, descricao, vinho, null);
+    }
+
+    /** Igual a nota(), mas com a data do acontecimento (null = agora). */
+    public void notaEm(Talha t, Deposito d, String origem, String descricao, String vinho, LocalDateTime quando) {
+        MovimentoStock m = null;
+        if (t != null) {
+            m = registar(TipoAlvo.TALHA, t.getId(), "Talha " + t.getIdentificacao(),
+                    t.getAdega() != null ? "Adega " + t.getAdega().getNome() : null,
+                    BigDecimal.ZERO, "L", t.getVolumeAtualLitros(), origem, descricao, vinho);
+        } else if (d != null) {
+            m = registar(TipoAlvo.DEPOSITO, d.getId(), "Depósito " + d.getIdentificacao(), d.getLocalizacao(),
+                    BigDecimal.ZERO, "L", d.getVolumeAtualLitros(), origem, descricao, vinho);
+        }
+        if (m != null && quando != null) {
+            m.setDataHora(quando);
+            repo.save(m);
+        }
+    }
+
     /** Atalho: escreve na talha ou no deposito, conforme o que vier preenchido. */
     public void recipiente(Talha t, Deposito d, BigDecimal litros, String origem, String descricao, String vinho) {
         if (t != null) talha(t, litros, origem, descricao, vinho);
@@ -75,10 +100,10 @@ public class MovimentoStockService {
 
     // ----- base -----
 
-    private void registar(TipoAlvo tipo, Long alvoId, String alvoNome, String local,
+    private MovimentoStock registar(TipoAlvo tipo, Long alvoId, String alvoNome, String local,
                           BigDecimal quantidade, String unidade, BigDecimal saldo,
                           String origem, String descricao, String vinho) {
-        if (alvoId == null) return;
+        if (alvoId == null) return null;
         MovimentoStock m = new MovimentoStock();
         m.setTipoAlvo(tipo);
         m.setAlvoId(alvoId);
@@ -92,7 +117,7 @@ public class MovimentoStockService {
         m.setVinhoNome(vinho);
         m.setDataHora(LocalDateTime.now());
         m.setUtilizador(utilizadorAtual());
-        repo.save(m);
+        return repo.save(m);
     }
 
     private boolean nulo(BigDecimal v) { return v == null || v.signum() == 0; }

@@ -23,22 +23,81 @@ import java.util.Set;
  * produto (a granel ou engarrafado) como certificado, com a validade indicada.
  */
 @Service
-public class CertificacaoService {
+public class CertificacaoService implements org.springframework.boot.CommandLineRunner {
 
     private final ProcessoCertificacaoRepository repo;
     private final MostoRepository mostoRepo;
     private final VinhoEngarrafadoRepository engarrafadoRepo;
     private final ContentorGarrafasRepository contentorRepo;
     private final ContentorBagInBoxRepository bibRepo;
+    private final pt.acv.adega.movimentos.MovimentoStockService movimentos;
 
     public CertificacaoService(ProcessoCertificacaoRepository repo, MostoRepository mostoRepo,
                                ContentorGarrafasRepository contentorRepo, ContentorBagInBoxRepository bibRepo,
-                               VinhoEngarrafadoRepository engarrafadoRepo) {
+                               VinhoEngarrafadoRepository engarrafadoRepo,
+                               pt.acv.adega.movimentos.MovimentoStockService movimentos) {
         this.repo = repo;
         this.mostoRepo = mostoRepo;
         this.engarrafadoRepo = engarrafadoRepo;
         this.contentorRepo = contentorRepo;
         this.bibRepo = bibRepo;
+        this.movimentos = movimentos;
+    }
+
+    /**
+     * Mosto / vinho a granel: marca a ficha e deixa registado no historico da
+     * talha ou deposito onde esta.
+     */
+    private void marcarMosto(Mosto m, ProcessoCertificacao p, boolean aprovado) {
+        m.setCertificado(aprovado);
+        m.setValidadeCertificacao(aprovado ? p.getValidade() : null);
+        m.setCertificacaoCodigo(aprovado ? p.getCodigo() : null);
+        mostoRepo.save(m);
+        String resultado = p.getResultado() != null ? p.getResultado().getDescricao().toLowerCase() : "registada";
+        String texto = aprovado
+                ? "Certificação aprovada" + (p.getValidade() != null ? " — válida até "
+                    + p.getValidade().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "")
+                : "Certificação " + resultado + " — não certificado";
+        movimentos.nota(m.getTalha(), m.getDeposito(), "Certificação " + p.getCodigo(),
+                texto + " (" + m.getCodigo() + ")", m.getVinhoNome());
+    }
+
+    /**
+     * Certificacoes de mosto/granel fechadas antes de as talhas mostrarem a
+     * certificacao: grava o codigo no mosto e deixa a nota no historico da
+     * talha/deposito, com a data do fecho. Corre ao arrancar e nao repete.
+     */
+    @Override
+    @Transactional
+    public void run(String... args) {
+        for (ProcessoCertificacao p : repo.findAll()) {
+            if (p.getEstado() != EstadoProcesso.FECHADO || p.getResultado() != ResultadoCertificacao.APROVADO
+                    || p.getAlvo() == null || !p.getAlvo().isRecipiente()) continue;
+            for (Long id : idsParaCertificar(p)) {
+                Mosto m = mostoRepo.findById(id).orElse(null);
+                if (m == null || !m.isCertificado() || m.getCertificacaoCodigo() != null) continue;
+                m.setCertificacaoCodigo(p.getCodigo());
+                mostoRepo.save(m);
+                movimentos.notaEm(m.getTalha(), m.getDeposito(), "Certificação " + p.getCodigo(),
+                        "Certificação aprovada" + (p.getValidade() != null ? " — válida até "
+                                + p.getValidade().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "")
+                                + " (" + m.getCodigo() + ")", m.getVinhoNome(), p.getDataFecho());
+            }
+        }
+    }
+
+    private void anularMosto(Mosto m, ProcessoCertificacao p) {
+        boolean eraDeste = p.getCodigo().equals(m.getCertificacaoCodigo()) || m.getCertificacaoCodigo() == null;
+        if (!eraDeste) return;  // entretanto certificado por outro processo
+        boolean estava = m.isCertificado();
+        m.setCertificado(false);
+        m.setValidadeCertificacao(null);
+        m.setCertificacaoCodigo(null);
+        mostoRepo.save(m);
+        if (estava) {
+            movimentos.nota(m.getTalha(), m.getDeposito(), "Certificação " + p.getCodigo(),
+                    "Certificação anulada (processo reaberto) (" + m.getCodigo() + ")", m.getVinhoNome());
+        }
     }
 
     @Transactional
@@ -72,7 +131,7 @@ public class CertificacaoService {
         for (Long itemId : ids) {
             if (p.getAlvo().isRecipiente()) {
                 Mosto m = mostoRepo.findById(itemId).orElse(null);
-                if (m != null) { m.setCertificado(aprovado); m.setValidadeCertificacao(aprovado ? p.getValidade() : null); mostoRepo.save(m); }
+                if (m != null) marcarMosto(m, p, aprovado);
             } else {
                 VinhoEngarrafado v = engarrafadoRepo.findById(itemId).orElse(null);
                 if (v != null) {
@@ -115,7 +174,7 @@ public class CertificacaoService {
         for (Long itemId : paraLimpar) {
             if (p.getAlvo().isRecipiente()) {
                 Mosto m = mostoRepo.findById(itemId).orElse(null);
-                if (m != null) { m.setCertificado(false); m.setValidadeCertificacao(null); mostoRepo.save(m); }
+                if (m != null) anularMosto(m, p);
             } else {
                 VinhoEngarrafado v = engarrafadoRepo.findById(itemId).orElse(null);
                 if (v != null) {

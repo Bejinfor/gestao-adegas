@@ -80,7 +80,7 @@
         <div class="mov" th:each="m : ${movimentos}">
             <span class="d" th:text="${#temporals.format(m.dataHora, 'dd/MM')}"></span>
             <span class="q" th:classappend="${m.quantidade.signum() < 0} ? 'neg'"
-                  th:text="${(m.quantidade.signum() > 0 ? '+' : '') + m.quantidade.stripTrailingZeros().toPlainString() + ' ' + (m.unidade ?: '')}"></span>
+                  th:text="${m.quantidade.signum() == 0 ? '—' : (m.quantidade.signum() > 0 ? '+' : '') + m.quantidade.stripTrailingZeros().toPlainString() + ' ' + (m.unidade ?: '')}"></span>
             <span class="o" th:text="${m.origem ?: m.descricao}"></span>
         </div>
         <div class="vazio" th:if="${movimentos.isEmpty()}">Sem movimentos neste período.</div>

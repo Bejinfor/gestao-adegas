@@ -122,6 +122,25 @@ public class Mosto extends BaseEntity {
 
     private java.time.LocalDate validadeCertificacao;
 
+    /** Processo de certificacao que o certificou (ex.: CER-000001). */
+    @Column(name = "certificacao_codigo", length = 20)
+    private String certificacaoCodigo;
+
+    public String getCertificacaoCodigo() { return certificacaoCodigo; }
+    public void setCertificacaoCodigo(String certificacaoCodigo) { this.certificacaoCodigo = certificacaoCodigo; }
+
+    /** "certificado até 30/06/2027 (CER-000001)", ou null se nao estiver certificado. */
+    @Transient
+    public String getCertificacaoTexto() {
+        if (!certificado) return null;
+        StringBuilder s = new StringBuilder("certificado");
+        if (validadeCertificacao != null) {
+            s.append(" até ").append(validadeCertificacao.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        }
+        if (certificacaoCodigo != null) s.append(" (").append(certificacaoCodigo).append(')');
+        return s.toString();
+    }
+
     public String getLoteCodigo() { return loteCodigo; }
     public void setLoteCodigo(String loteCodigo) { this.loteCodigo = loteCodigo; }
 

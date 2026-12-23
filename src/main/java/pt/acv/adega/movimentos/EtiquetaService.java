@@ -66,7 +66,8 @@ public class EtiquetaService {
         for (pt.acv.adega.produtos.Mosto m : fichas) {
             if (m.getLitros() == null || m.getLitros().signum() <= 0) continue;
             String nome = m.getVinhoNome() != null && !m.getVinhoNome().isBlank() ? m.getVinhoNome() : m.getCodigo();
-            partes.add(nome + " " + qtd(m.getLitros(), "L") + " (" + m.getEstado().getDescricao().toLowerCase() + ")");
+            partes.add(nome + " " + qtd(m.getLitros(), "L") + " (" + m.getEstado().getDescricao().toLowerCase()
+                    + (m.getCertificacaoTexto() != null ? ", " + m.getCertificacaoTexto() : "") + ")");
         }
         return partes.isEmpty() ? null : String.join(" · ", partes);
     }

@@ -112,7 +112,7 @@ public class MovimentoStock {
     /** "+120" ou "-30", ja com a unidade. */
     @Transient
     public String getQuantidadeTexto() {
-        if (quantidade == null) return "—";
+        if (quantidade == null || quantidade.signum() == 0) return "—";
         String sinal = quantidade.signum() > 0 ? "+" : "";
         return sinal + quantidade.stripTrailingZeros().toPlainString()
                 + (unidade != null ? " " + unidade : "");
