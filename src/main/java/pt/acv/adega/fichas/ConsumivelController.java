@@ -16,17 +16,21 @@ public class ConsumivelController {
     private final ConsumivelRepository repo;
     private final CodigoService codigoService;
     private final MovimentoStockService movimentos;
+    private final CoberturaConsumivelService cobertura;
 
     public ConsumivelController(ConsumivelRepository repo, CodigoService codigoService,
-                                MovimentoStockService movimentos) {
+                                MovimentoStockService movimentos, CoberturaConsumivelService cobertura) {
         this.repo = repo;
         this.codigoService = codigoService;
         this.movimentos = movimentos;
+        this.cobertura = cobertura;
     }
 
     @GetMapping
     public String listar(Model model) {
-        model.addAttribute("consumiveis", repo.findAllByOrderByTipoAscDescricaoAsc());
+        var consumiveis = repo.findAllByOrderByTipoAscDescricaoAsc();
+        model.addAttribute("consumiveis", consumiveis);
+        model.addAttribute("coberturas", cobertura.calcularTodos(consumiveis));
         return "fichas/consumiveis/lista";
     }
 
@@ -42,6 +46,7 @@ public class ConsumivelController {
         Consumivel c = repo.findById(id).orElse(null);
         if (c == null) { ra.addFlashAttribute("erro", "Consumível não encontrado."); return "redirect:/fichas/consumiveis"; }
         model.addAttribute("consumivel", c);
+        model.addAttribute("cobertura", cobertura.calcular(c));
         preencherOpcoes(model);
         return "fichas/consumiveis/form";
     }

@@ -51,6 +51,28 @@
                     <option th:each="p : ${propriedades}" th:value="${p}" th:text="${p.descricao}"></option>
                 </select>
             </div>
+            <div class="col-md-6">
+                <label class="form-label">Vinho a que se destina <span class="text-muted small">(facultativo)</span></label>
+                <th:block th:replace="~{fragments/vinho :: seletor('vinhoNome', *{vinhoNome}, false, '')}"></th:block>
+            </div>
+
+            <!-- Chega o stock para o que falta rotular desse vinho? -->
+            <div class="col-12" th:if="${cobertura != null}">
+                <div class="alert py-2 mb-0"
+                     th:classappend="${!cobertura.calculado} ? 'alert-light border' : (${cobertura.chega} ? 'alert-success' : 'alert-danger')">
+                    <strong th:text="${cobertura.vinho}">Vinho</strong>:
+                    <span th:text="${cobertura.garrafasPorRotular} + ' garrafas'"></span>
+                    <span th:if="${cobertura.boxesPorRotular > 0}" th:text="'e ' + ${cobertura.boxesPorRotular} + ' bag-in-box'"></span>
+                    por rotular.
+                    <th:block th:if="${cobertura.calculado}">
+                        Precisa de <strong th:text="${cobertura.necessario}">0</strong>, tem <strong th:text="${cobertura.stock}">0</strong> em stock —
+                        <strong th:if="${cobertura.chega}" th:text="'chega (sobram ' + ${cobertura.sobra} + ')'">chega</strong>
+                        <strong th:unless="${cobertura.chega}" th:text="'NÃO chega: faltam ' + ${cobertura.falta}">faltam</strong>.
+                    </th:block>
+                    <div class="small text-muted" th:text="${cobertura.nota}"></div>
+                </div>
+            </div>
+
             <div class="col-md-4" id="grpTerceiro">
                 <label class="form-label">Terceiro (se aplicável)</label>
                 <input type="text" class="form-control" th:field="*{terceiro}">

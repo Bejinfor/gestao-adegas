@@ -47,6 +47,7 @@ public class VinhoService implements CommandLineRunner {
             {"TratamentoEnologico", "vinhoNome"},
             {"Loteamento", "nome"},
             {"Lote", "nome"},
+            {"Consumivel", "vinhoNome"},
     };
 
     /** Textos que a aplicacao poe quando nao sabe o vinho: nao sao vinhos. */

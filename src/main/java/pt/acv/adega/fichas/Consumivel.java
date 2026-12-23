@@ -41,6 +41,13 @@ public class Consumivel extends BaseEntity {
     @Column(length = 120)
     private String terceiro;
 
+    /** Vinho a que se destina (facultativo), da tabela de vinhos — ex.: um rótulo próprio. */
+    @Column(name = "vinho_nome", length = 160)
+    private String vinhoNome;
+
+    public String getVinhoNome() { return vinhoNome; }
+    public void setVinhoNome(String vinhoNome) { this.vinhoNome = vinhoNome != null && vinhoNome.isBlank() ? null : vinhoNome; }
+
     public TipoConsumivel getTipo() { return tipo; }
     public void setTipo(TipoConsumivel tipo) { this.tipo = tipo; }
 

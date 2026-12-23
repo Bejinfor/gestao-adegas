@@ -18,7 +18,7 @@
             <table class="table table-hover mb-0 align-middle">
                 <thead>
                 <tr><th>Código</th><th>Tipo</th><th>Descrição</th><th class="text-end">Capacidade</th>
-                    <th class="text-end">Stock</th><th class="text-end">Mínimo</th><th>Propriedade</th><th class="text-end">Ações</th></tr>
+                    <th class="text-end">Stock</th><th class="text-end">Mínimo</th><th>Destinado ao vinho</th><th>Propriedade</th><th class="text-end">Ações</th></tr>
                 </thead>
                 <tbody>
                 <tr th:each="c : ${consumiveis}"
@@ -39,6 +39,21 @@
                         th:classappend="${c.semStock} ? 'text-danger' : (${c.noMinimo} ? 'text-warning-emphasis' : '')"
                         th:text="${c.stock}"></td>
                     <td class="text-end" th:text="${c.stockMinimo}"></td>
+                    <td class="small">
+                        <th:block th:with="cb=${coberturas.get(c.id)}">
+                            <span th:if="${cb == null}" class="text-muted">—</span>
+                            <th:block th:if="${cb != null}">
+                                <span th:text="${cb.vinho}"></span><br>
+                                <span th:if="${cb.calculado and cb.chega}" class="badge bg-success"
+                                      th:title="${cb.porRotular} + ' por rotular · precisa ' + ${cb.necessario}"
+                                      th:text="'Chega · precisa ' + ${cb.necessario}"></span>
+                                <span th:if="${cb.calculado and !cb.chega}" class="badge bg-danger"
+                                      th:title="${cb.porRotular} + ' por rotular · precisa ' + ${cb.necessario}"
+                                      th:text="'Faltam ' + ${cb.falta} + ' · precisa ' + ${cb.necessario}"></span>
+                                <span th:unless="${cb.calculado}" class="text-muted" th:title="${cb.nota}">sem conta</span>
+                            </th:block>
+                        </th:block>
+                    </td>
                     <td>
                         <span th:text="${c.propriedade.descricao}"></span>
                         <span th:if="${c.propriedade.name() == 'TERCEIRO'}" class="text-muted small" th:text="'(' + ${c.terceiro} + ')'"></span>
@@ -52,7 +67,7 @@
                         </form>
                     </td>
                 </tr>
-                <tr th:if="${consumiveis.isEmpty()}"><td colspan="8" class="text-center text-muted py-4">Sem consumíveis registados.</td></tr>
+                <tr th:if="${consumiveis.isEmpty()}"><td colspan="9" class="text-center text-muted py-4">Sem consumíveis registados.</td></tr>
                 </tbody>
             </table>
         </div>
