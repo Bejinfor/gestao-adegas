@@ -35,7 +35,13 @@
             <dt class="col-sm-3">Itens certificados</dt><dd class="col-sm-9" th:text="${cert.itensDescricao ?: cert.alvoDescricao}"></dd>
             <dt class="col-sm-3">Amostra CVR/IVV</dt><dd class="col-sm-9" th:text="${cert.alvoDescricao}"></dd>
             <th:block th:if="${cert.alvo.name() == 'ENGARRAFADO'}">
-                <dt class="col-sm-3">Saíram do contentor</dt><dd class="col-sm-9" th:text="${cert.contentorDescricao ?: '—'}"></dd>
+                <dt class="col-sm-3" th:text="${cert.contentoresIdsCsv != null} ? 'Contentores a certificar' : 'Saíram do contentor'">Contentores</dt>
+                <dd class="col-sm-9">
+                    <th:block th:if="${cert.contentorDescricao != null}">
+                        <div th:each="c : ${#strings.arraySplit(cert.contentorDescricao, ';')}" th:text="${#strings.trim(c)}"></div>
+                    </th:block>
+                    <span th:if="${cert.contentorDescricao == null}">—</span>
+                </dd>
                 <dt class="col-sm-3">Garrafas p/ certificação</dt><dd class="col-sm-9" th:text="${cert.garrafasCertificacao}"></dd>
             </th:block>
             <dt class="col-sm-3">PDF do certificado</dt>

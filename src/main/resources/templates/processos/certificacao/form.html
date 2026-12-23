@@ -66,7 +66,7 @@
             </div>
 
             <div class="col-12 grp-eng">
-                <label class="form-label">Contentores por certificar (marque os que vai certificar; escolha de onde saem as amostras)</label>
+                <label class="form-label">Contentores por certificar — marque <strong>"certificar"</strong> em todos os que vão ficar certificados e escolha de qual saem as amostras</label>
                 <div class="border rounded p-2" id="ce-itens"><span class="text-muted small">Escolha o vinho.</span></div>
             </div>
 
@@ -191,12 +191,25 @@
             const marcado = contentoresGuardados.indexOf(String(c.id)) >= 0 || lista.length === 1;
             const amostra = String(c.id) === String(contentorAmostra) || lista.length === 1;
             return '<div class="d-flex align-items-center gap-3 py-1">'
-                + '<div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="contentorIds" value="' + c.id + '" id="ct' + c.id + '"' + (marcado ? ' checked' : '') + '>'
-                + '<label class="form-check-label small" for="ct' + c.id + '">' + esc(c.label) + '</label></div>'
-                + '<div class="form-check mb-0"><input class="form-check-input" type="radio" name="contentorId" value="' + c.id + '" id="ca' + c.id + '"' + (amostra ? ' checked' : '') + '>'
+                + '<div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="contentorIds" value="' + c.id + '" id="ct' + c.id + '"' + (marcado || amostra ? ' checked' : '') + ' onchange="aoDesmarcar(this)">'
+                + '<label class="form-check-label small" for="ct' + c.id + '"><strong>certificar</strong> · ' + esc(c.label) + '</label></div>'
+                + '<div class="form-check mb-0"><input class="form-check-input" type="radio" name="contentorId" value="' + c.id + '" id="ca' + c.id + '"' + (amostra ? ' checked' : '') + ' onchange="aoEscolherAmostra(this)">'
                 + '<label class="form-check-label small text-muted" for="ca' + c.id + '">amostras daqui</label></div>'
                 + '</div>';
         }).join('');
+    }
+
+    /** O contentor das amostras e' sempre certificado: escolhe-lo marca-o. */
+    function aoEscolherAmostra(radio) {
+        const caixa = document.getElementById('ct' + radio.value);
+        if (caixa) caixa.checked = true;
+    }
+
+    /** Desmarcar o contentor das amostras tira-lhe tambem a amostra. */
+    function aoDesmarcar(caixa) {
+        if (caixa.checked) return;
+        const radio = document.getElementById('ca' + caixa.value);
+        if (radio && radio.checked) radio.checked = false;
     }
 
     // ---------- vinho a granel ----------
@@ -240,6 +253,16 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
+        // Engarrafado: tem de haver pelo menos um contentor marcado para certificar.
+        document.querySelector('form[action$="/processos/certificacao"]').addEventListener('submit', function (ev) {
+            if (document.getElementById('cert-alvo').value === 'GRANEL') return;
+            const caixas = document.querySelectorAll('input[name="contentorIds"]');
+            const algum = Array.prototype.some.call(caixas, function (c) { return c.checked; });
+            if (caixas.length && !algum) {
+                ev.preventDefault();
+                alert('Marque os contentores a certificar (a caixa "certificar" de cada um).');
+            }
+        });
         toggleAlvo();
         popularVinhosGranel();
         alternarTipoEmbalagem();

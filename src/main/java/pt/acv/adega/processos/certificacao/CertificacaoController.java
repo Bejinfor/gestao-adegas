@@ -145,13 +145,18 @@ public class CertificacaoController {
             cert.setContentorDescricao(null);
             cert.setVinhoGranel(cert.getAmostraId() != null ? mostoRepo.findById(cert.getAmostraId()).orElse(null) : null);
             selecaoFeita = ids.length() > 0;
-        } else if (!granel && cert.getContentorIds() != null && !cert.getContentorIds().isEmpty()) {
+        } else if (!granel && ((cert.getContentorIds() != null && !cert.getContentorIds().isEmpty())
+                || cert.getContentorId() != null)) {
             // Engarrafado: escolhe-se o vinho e marcam-se os contentores a certificar;
-            // um deles e' o de onde saem as amostras.
+            // um deles e' o de onde saem as amostras — e esse e' sempre certificado,
+            // mesmo que so' se tenha escolhido "amostras daqui".
             TipoEmbalagem tipo = cert.getTipoEmbalagem() != null ? cert.getTipoEmbalagem() : TipoEmbalagem.GARRAFA;
-            List<Long> marcados = new ArrayList<>(new LinkedHashSet<>(cert.getContentorIds()));
-            Long amostra = cert.getContentorId() != null && marcados.contains(cert.getContentorId())
-                    ? cert.getContentorId() : marcados.get(0);
+            List<Long> pedidos = cert.getContentorIds() != null ? cert.getContentorIds() : List.of();
+            LinkedHashSet<Long> juntos = new LinkedHashSet<>();
+            if (cert.getContentorId() != null) juntos.add(cert.getContentorId());
+            juntos.addAll(pedidos);
+            List<Long> marcados = new ArrayList<>(juntos);
+            Long amostra = cert.getContentorId() != null ? cert.getContentorId() : marcados.get(0);
             StringJoiner ids = new StringJoiner(",");
             StringJoiner desc = new StringJoiner("; ");
             for (Long cid : marcados) {
