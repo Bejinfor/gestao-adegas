@@ -31,7 +31,7 @@
 
     <div class="card shadow-sm"><div class="card-body">
         <dl class="row mb-0">
-            <dt class="col-sm-3">Alvo</dt><dd class="col-sm-9" th:text="${cert.alvo.descricao}"></dd>
+            <dt class="col-sm-3">Fase do produto</dt><dd class="col-sm-9" th:text="${cert.alvo.descricao}"></dd>
             <dt class="col-sm-3">Itens certificados</dt><dd class="col-sm-9" th:text="${cert.itensDescricao ?: cert.alvoDescricao}"></dd>
             <dt class="col-sm-3">Amostra CVR/IVV</dt><dd class="col-sm-9" th:text="${cert.alvoDescricao}"></dd>
             <th:block th:if="${cert.alvo.name() == 'ENGARRAFADO'}">

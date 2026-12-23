@@ -15,6 +15,13 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import pt.acv.adega.common.CodigoService;
 import pt.acv.adega.fichas.AdegaRepository;
+import pt.acv.adega.fichas.ArmazemRepository;
+import pt.acv.adega.fichas.ContentorBagInBox;
+import pt.acv.adega.fichas.ContentorBagInBoxRepository;
+import pt.acv.adega.fichas.ContentorGarrafas;
+import pt.acv.adega.fichas.ContentorGarrafasRepository;
+import pt.acv.adega.fichas.Vinho;
+import pt.acv.adega.fichas.VinhoRepository;
 import pt.acv.adega.fichas.ContentorService;
 import pt.acv.adega.fichas.TipoEmbalagem;
 import pt.acv.adega.fichas.TrabalhadorRepository;
@@ -46,12 +53,18 @@ public class CertificacaoController {
     private final ContentorService contentorService;
     private final TrabalhadorRepository trabalhadorRepo;
     private final CodigoService codigoService;
+    private final ArmazemRepository armazemRepo;
+    private final ContentorGarrafasRepository garrafasRepo;
+    private final ContentorBagInBoxRepository bibRepo;
+    private final VinhoRepository vinhoRepo;
 
     public CertificacaoController(ProcessoCertificacaoRepository repo, CertificacaoService service,
                                   MostoRepository mostoRepo, VinhoEngarrafadoRepository engarrafadoRepo,
                                   AdegaRepository adegaRepo, ProcessoMoagemRepository moagemRepo,
                                   LoteamentoRepository loteRepo, ContentorService contentorService,
-                                  TrabalhadorRepository trabalhadorRepo, CodigoService codigoService) {
+                                  TrabalhadorRepository trabalhadorRepo, CodigoService codigoService,
+                                  ArmazemRepository armazemRepo, ContentorGarrafasRepository garrafasRepo,
+                                  ContentorBagInBoxRepository bibRepo, VinhoRepository vinhoRepo) {
         this.repo = repo;
         this.service = service;
         this.mostoRepo = mostoRepo;
@@ -62,6 +75,10 @@ public class CertificacaoController {
         this.contentorService = contentorService;
         this.trabalhadorRepo = trabalhadorRepo;
         this.codigoService = codigoService;
+        this.armazemRepo = armazemRepo;
+        this.garrafasRepo = garrafasRepo;
+        this.bibRepo = bibRepo;
+        this.vinhoRepo = vinhoRepo;
     }
 
     @GetMapping
@@ -124,27 +141,39 @@ public class CertificacaoController {
             cert.setItensDescricao(desc.length() > 0 ? desc.toString() : null);
             cert.setEngarrafado(null);
             cert.setContentorId(null);
+            cert.setContentoresIdsCsv(null);
             cert.setContentorDescricao(null);
             cert.setVinhoGranel(cert.getAmostraId() != null ? mostoRepo.findById(cert.getAmostraId()).orElse(null) : null);
             selecaoFeita = ids.length() > 0;
-        } else if (!granel && cert.getContentorId() != null) {
-            // Engarrafado: as amostras saem de um contentor; o vinho vem daí.
+        } else if (!granel && cert.getContentorIds() != null && !cert.getContentorIds().isEmpty()) {
+            // Engarrafado: escolhe-se o vinho e marcam-se os contentores a certificar;
+            // um deles e' o de onde saem as amostras.
             TipoEmbalagem tipo = cert.getTipoEmbalagem() != null ? cert.getTipoEmbalagem() : TipoEmbalagem.GARRAFA;
-            ContentorService.Opcao c = contentorService.procurar(tipo, cert.getContentorId());
-            Long vegId = contentorService.vinhoDe(tipo, cert.getContentorId());
-            VinhoEngarrafado v = vegId != null ? engarrafadoRepo.findById(vegId).orElse(null) : null;
-            if (c != null) {
+            List<Long> marcados = new ArrayList<>(new LinkedHashSet<>(cert.getContentorIds()));
+            Long amostra = cert.getContentorId() != null && marcados.contains(cert.getContentorId())
+                    ? cert.getContentorId() : marcados.get(0);
+            StringJoiner ids = new StringJoiner(",");
+            StringJoiner desc = new StringJoiner("; ");
+            for (Long cid : marcados) {
+                ContentorService.Opcao c = contentorService.procurar(tipo, cid);
+                if (c == null) continue;
+                ids.add(String.valueOf(cid));
+                desc.add(c.label() + (cid.equals(amostra) ? " (amostras)" : ""));
+            }
+            ContentorService.Opcao a = contentorService.procurar(tipo, amostra);
+            if (ids.length() > 0 && a != null) {
+                Long vegId = contentorService.vinhoDe(tipo, amostra);
+                VinhoEngarrafado v = vegId != null ? engarrafadoRepo.findById(vegId).orElse(null) : null;
                 cert.setVinhoGranel(null);
                 cert.setEngarrafado(v);
-                cert.setItensIdsCsv(v != null ? String.valueOf(v.getId()) : null);
-                cert.setContentorDescricao(c.label());
-                String quantas = cert.getGarrafasCertificacao() + " " + tipo.getUnidade()
-                        + " p/ certificação (de " + c.nome() + ")";
-                // Sem ficha de vinho engarrafado, identifica-se pelo nome que o
-                // contentor tem e certifica-se o proprio contentor.
-                cert.setItensDescricao(v != null
-                        ? v.getCodigo() + " · " + v.getNome() + " · " + quantas
-                        : (c.vinhoNome() != null ? c.vinhoNome() : "Vinho do contentor") + " · " + quantas);
+                cert.setItensIdsCsv(null);  // o fecho certifica os contentores marcados
+                cert.setContentoresIdsCsv(ids.toString());
+                cert.setContentorId(amostra);
+                cert.setContentorDescricao(desc.toString());
+                String vinho = a.vinhoNome() != null ? a.vinhoNome() : (v != null ? v.getNome() : "Vinho do contentor");
+                cert.setItensDescricao(vinho + " · " + marcados.size() + " contentor(es) · "
+                        + cert.getGarrafasCertificacao() + " " + tipo.getUnidade()
+                        + " p/ certificação (amostras de " + a.nome() + ")");
                 selecaoFeita = true;
             }
         }
@@ -168,6 +197,7 @@ public class CertificacaoController {
                 cert.setVinhoGranel(existente.getVinhoGranel());
                 cert.setEngarrafado(existente.getEngarrafado());
                 cert.setContentorId(existente.getContentorId());
+                cert.setContentoresIdsCsv(existente.getContentoresIdsCsv());
                 cert.setContentorDescricao(existente.getContentorDescricao());
             }
             // Mantém o PDF já guardado se não vier ficheiro novo.
@@ -248,88 +278,83 @@ public class CertificacaoController {
         model.addAttribute("trabalhadores", trabalhadorRepo.findByAtivoTrueOrderByNomeAsc());
         model.addAttribute("adegas", adegaRepo.findAllByOrderByNomeAsc());
 
-        // GRANEL: depósitos/talhas com vinho a granel ainda NÃO certificado, por adega + vinho.
+        // Rotulo "Nome — Tipo — Ano" de cada vinho da tabela, pela designacao.
+        Map<String, String> rotulos = new HashMap<>();
+        for (Vinho v : vinhoRepo.findAll()) rotulos.put(v.getDesignacao(), v.getRotulo());
+
+        // Locais: adegas e armazens (o vinho a granel tambem esta nos armazens).
+        List<Map<String, Object>> locais = new ArrayList<>();
+        adegaRepo.findAllByOrderByNomeAsc().forEach(a -> locais.add(Map.of("ref", "ADEGA:" + a.getId(), "nome", "Adega " + a.getNome())));
+        armazemRepo.findAllByOrderByNomeAsc().forEach(a -> locais.add(Map.of("ref", "ARMAZEM:" + a.getId(), "nome", "Armazém " + a.getNome())));
+        model.addAttribute("locais", locais);
+
+        // GRANEL: depósitos/talhas com vinho a granel ainda NÃO certificado, por local + vinho.
         Map<Long, PlaneamentoVinho> moagemPlano = new HashMap<>();
         for (ProcessoMoagem mo : moagemRepo.findAll()) {
             if (mo.getPlano() != null) moagemPlano.put(mo.getId(), mo.getPlano());
         }
-        // Os vinhos dos lotes construidos (Fase 6) tambem se certificam: nao vem de
-        // uma moagem, vem do lote. Ficam com chave negativa (-idDoLote) para nao
-        // colidir com os ids dos vinhos planeados.
         Map<String, Loteamento> lotePorCodigo = new HashMap<>();
         for (Loteamento lt : loteRepo.findAll()) {
             if (lt.getCodigo() != null) lotePorCodigo.put(lt.getCodigo(), lt);
         }
-        // A escolha e por adega + vinho, e o vinho identifica-se pelo nome (que por
-        // regra nunca se repete, loteado ou nao). O nome pode vir do lote, do
-        // planeamento da moagem, ou do proprio mosto (ex.: entrada da Fase 5).
-        Map<String, String> vinhoNome = new LinkedHashMap<>();
         List<Map<String, Object>> granel = new ArrayList<>();
         for (Mosto m : mostoRepo.findByEstadoOrderByDataProducaoDesc(EstadoMosto.VINHO_GRANEL)) {
             if (m.isCertificado()) continue;
-            Long adegaId = null;
+            String localRef = null;
             String local = "—";
-            if (m.getTalha() != null && m.getTalha().getAdega() != null) { adegaId = m.getTalha().getAdega().getId(); local = "Talha " + m.getTalha().getIdentificacao(); }
-            else if (m.getDeposito() != null && m.getDeposito().getAdega() != null) { adegaId = m.getDeposito().getAdega().getId(); local = "Depósito " + m.getDeposito().getIdentificacao(); }
-            if (adegaId == null) continue;
-
+            if (m.getTalha() != null && m.getTalha().getAdega() != null) {
+                localRef = "ADEGA:" + m.getTalha().getAdega().getId(); local = "Talha " + m.getTalha().getIdentificacao();
+            } else if (m.getDeposito() != null && !m.getDeposito().getLocalRef().isEmpty()) {
+                localRef = m.getDeposito().getLocalRef(); local = "Depósito " + m.getDeposito().getIdentificacao();
+            }
+            if (localRef == null) continue;
+            // O nome do vinho: o do proprio mosto (ja e' o da tabela); senao o do lote ou do planeamento.
             Loteamento lt = m.getLoteCodigo() != null ? lotePorCodigo.get(m.getLoteCodigo()) : null;
             PlaneamentoVinho w = m.getOrigemMoagemId() != null ? moagemPlano.get(m.getOrigemMoagemId()) : null;
-            String nome;
-            String etiqueta;
-            if (lt != null) {
-                nome = lt.getNome();
-                etiqueta = lt.getNome() + " (lote " + lt.getCodigo() + ")";
-            } else if (w != null) {
-                nome = w.getNomeVinho();
-                etiqueta = w.getNomeVinho();
-            } else {
-                nome = m.getVinhoNome();
-                etiqueta = m.getVinhoNome();
-            }
+            String nome = m.getVinhoNome() != null && !m.getVinhoNome().isBlank() ? m.getVinhoNome()
+                    : (lt != null ? lt.getNome() : (w != null ? w.getNomeVinho() : null));
             if (nome == null || nome.isBlank()) continue;
-
-            vinhoNome.putIfAbsent(nome, etiqueta);
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("id", m.getId());
-            row.put("adegaId", adegaId);
-            row.put("vinhoId", nome);
+            row.put("localRef", localRef);
+            row.put("vinho", nome);
+            row.put("vinhoRotulo", rotulos.getOrDefault(nome, nome));
             row.put("label", m.getCodigo() + " · " + local + " · " + (m.getLitros() == null ? "0" : m.getLitros().toPlainString()) + " L");
             granel.add(row);
         }
-        List<Map<String, Object>> vinhos = new ArrayList<>();
-        for (Map.Entry<String, String> e : vinhoNome.entrySet()) {
-            Map<String, Object> v = new LinkedHashMap<>();
-            v.put("id", e.getKey());
-            v.put("nome", e.getValue());
-            vinhos.add(v);
-        }
-        model.addAttribute("vinhos", vinhos);
         model.addAttribute("granelDisponivel", granel);
 
-        // ENGARRAFADO: contentores com garrafas de vinho engarrafado ainda NÃO
-        // certificado — é de um contentor que saem as garrafas para certificação.
+        // ENGARRAFADO: contentores / paletes com stock e vinho ainda NÃO certificado;
+        // escolhe-se o vinho e aparecem so' os contentores desse vinho.
         Map<Long, Boolean> engCertificado = new HashMap<>();
         for (VinhoEngarrafado v : engarrafadoRepo.findAll()) engCertificado.put(v.getId(), v.isCertificado());
-        Map<String, List<Map<String, Object>>> porTipo = new LinkedHashMap<>();
-        for (TipoEmbalagem tipo : TipoEmbalagem.values()) {
-            List<Map<String, Object>> lista = new ArrayList<>();
-            for (ContentorService.Opcao o : contentorService.comStock(tipo)) {
-                Long vegId = contentorService.vinhoDe(tipo, o.id());
-                // Um contentor cheio a mao na ficha (adega que ja tinha stock antes
-                // da aplicacao) nao tem vinho engarrafado ligado. Tem garrafas na
-                // mesma e tem de poder ser certificado, senao nunca aparecia aqui.
-                if (vegId != null && Boolean.TRUE.equals(engCertificado.get(vegId))) continue;
-                Map<String, Object> row = new LinkedHashMap<>();
-                row.put("id", o.id());
-                row.put("garrafas", o.stock());
-                row.put("label", o.label());
-                lista.add(row);
-            }
-            porTipo.put(tipo.name(), lista);
+        List<Map<String, Object>> contentores = new ArrayList<>();
+        for (ContentorGarrafas c : garrafasRepo.findAllByOrderByNomeAsc()) {
+            if (c.getGarrafasAtuais() <= 0 || c.isCertificado()) continue;
+            if (c.getVinhoEngarrafadoId() != null && Boolean.TRUE.equals(engCertificado.get(c.getVinhoEngarrafadoId()))) continue;
+            contentores.add(linhaContentor(c.getId(), TipoEmbalagem.GARRAFA, c.getVinhoNome(), rotulos,
+                    c.getNome() + " · " + c.getLocalizacao() + " · " + c.getGarrafasAtuais() + " garrafas"));
         }
-        model.addAttribute("contentoresPorTipo", porTipo);
+        for (ContentorBagInBox c : bibRepo.findAllByOrderByNomeAsc()) {
+            if (c.getUnidadesAtuais() <= 0 || c.isCertificado()) continue;
+            if (c.getVinhoEmbaladoId() != null && Boolean.TRUE.equals(engCertificado.get(c.getVinhoEmbaladoId()))) continue;
+            contentores.add(linhaContentor(c.getId(), TipoEmbalagem.BAG_IN_BOX, c.getVinhoNome(), rotulos,
+                    c.getNome() + " · " + c.getLocalizacao() + " · " + c.getUnidadesAtuais() + " unidades"));
+        }
+        model.addAttribute("contentoresDisponiveis", contentores);
         model.addAttribute("tiposEmbalagem", TipoEmbalagem.values());
+    }
+
+    private Map<String, Object> linhaContentor(Long id, TipoEmbalagem tipo, String vinho, Map<String, String> rotulos,
+                                               String label) {
+        String nome = vinho != null && !vinho.isBlank() ? vinho : "Vinho sem nome";
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("id", id);
+        row.put("tipo", tipo.name());
+        row.put("vinho", nome);
+        row.put("vinhoRotulo", rotulos.getOrDefault(nome, nome));
+        row.put("label", label);
+        return row;
     }
 
     private boolean isAdmin(Authentication auth) {

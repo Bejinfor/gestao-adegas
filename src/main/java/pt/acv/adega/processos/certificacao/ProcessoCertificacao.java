@@ -45,6 +45,18 @@ public class ProcessoCertificacao extends Processo {
     @Column(length = 1000)
     private String itensDescricao;
 
+    /**
+     * Vinho engarrafado: contentores de garrafas / paletes bag-in-box marcados
+     * para certificar neste processo, separados por virgula. O contentorId e'
+     * o das amostras. Vazio nas certificacoes antigas (um so' contentor).
+     */
+    @Column(name = "contentores_ids_csv", length = 1000)
+    private String contentoresIdsCsv;
+
+    /** Selecao do formulario (contentores a certificar). */
+    @Transient
+    private List<Long> contentorIds = new ArrayList<>();
+
     /** Seleção do formulário (ids dos depósitos/lotes a certificar). */
     @Transient
     private List<Long> itemIds = new ArrayList<>();
@@ -141,6 +153,12 @@ public class ProcessoCertificacao extends Processo {
 
     public String getItensDescricao() { return itensDescricao; }
     public void setItensDescricao(String itensDescricao) { this.itensDescricao = itensDescricao; }
+
+    public String getContentoresIdsCsv() { return contentoresIdsCsv; }
+    public void setContentoresIdsCsv(String contentoresIdsCsv) { this.contentoresIdsCsv = contentoresIdsCsv; }
+
+    public List<Long> getContentorIds() { return contentorIds; }
+    public void setContentorIds(List<Long> contentorIds) { this.contentorIds = contentorIds; }
 
     public List<Long> getItemIds() { return itemIds; }
     public void setItemIds(List<Long> itemIds) { this.itemIds = itemIds; }

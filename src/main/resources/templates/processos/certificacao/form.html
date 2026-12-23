@@ -15,25 +15,24 @@
             <input type="hidden" th:field="*{codigo}">
 
             <div class="col-md-3">
-                <label class="form-label">Alvo *</label>
+                <label class="form-label">Fase do produto *</label>
                 <select class="form-select" th:field="*{alvo}" id="cert-alvo" onchange="toggleAlvo()">
                     <option th:each="a : ${alvos}" th:value="${a}" th:text="${a.descricao}"></option>
                 </select>
             </div>
 
-            <!-- GRANEL: adega + vinho -->
+            <!-- GRANEL: adega ou armazém + vinho -->
             <div class="col-md-4 grp-granel">
-                <label class="form-label">Adega</label>
-                <select class="form-select" id="cert-adega" onchange="filtrarGranel()">
-                    <option value="">— escolher adega —</option>
-                    <option th:each="a : ${adegas}" th:value="${a.id}" th:text="${a.nome}"></option>
+                <label class="form-label">Adega / armazém</label>
+                <select class="form-select" id="cert-adega" onchange="popularVinhosGranel()">
+                    <option value="">— escolher local —</option>
+                    <option th:each="l : ${locais}" th:value="${l.ref}" th:text="${l.nome}"></option>
                 </select>
             </div>
-            <div class="col-md-4 grp-granel">
-                <label class="form-label">Vinho</label>
+            <div class="col-md-5 grp-granel">
+                <label class="form-label">Vinho (nome — tipo — ano)</label>
                 <select class="form-select" id="cert-vinho" onchange="filtrarGranel()">
                     <option value="">— escolher vinho —</option>
-                    <option th:each="v : ${vinhos}" th:value="${v.id}" th:text="${v.nome}"></option>
                 </select>
             </div>
 
@@ -54,16 +53,21 @@
                 </div>
             </div>
             <div class="col-md-8 grp-eng">
-                <label class="form-label">Contentor (de onde saem as amostras para certificação)</label>
-                <select class="form-select" th:field="*{contentorId}" id="ce-contentor">
-                    <option th:value="${null}">— escolher contentor —</option>
+                <label class="form-label">Vinho (nome — tipo — ano)</label>
+                <select class="form-select" id="ce-vinho" onchange="mostrarContentores()">
+                    <option value="">— escolher vinho —</option>
                 </select>
-                <div class="form-text" id="ce-ajuda">Só aparecem contentores com vinho ainda não certificado.</div>
+                <div class="form-text" id="ce-ajuda">Só aparecem vinhos com contentores ainda não certificados.</div>
             </div>
             <div class="col-md-4 grp-eng">
                 <label class="form-label"><span id="lblCertQtd">Garrafas</span> para certificação</label>
                 <input type="number" min="0" class="form-control" th:field="*{garrafasCertificacao}">
                 <div class="form-text">Quantas foram tiradas do contentor.</div>
+            </div>
+
+            <div class="col-12 grp-eng">
+                <label class="form-label">Contentores por certificar (marque os que vai certificar; escolha de onde saem as amostras)</label>
+                <div class="border rounded p-2" id="ce-itens"><span class="text-muted small">Escolha o vinho.</span></div>
             </div>
 
             <div th:if="${cert.itensDescricao != null}" class="col-12">
@@ -128,47 +132,105 @@
 <div th:replace="~{fragments/layout :: scripts}"></div>
 <script th:inline="javascript">
     const granelDisponivel = /*[[${granelDisponivel}]]*/ [];
-    const contentoresPorTipo = /*[[${contentoresPorTipo}]]*/ {};
-    const contentorGuardado = /*[[${cert.contentorId}]]*/ null;
+    const contentoresDisponiveis = /*[[${contentoresDisponiveis}]]*/ [];
+    const contentorAmostra = /*[[${cert.contentorId}]]*/ null;
+    const contentoresGuardadosCsv = /*[[${cert.contentoresIdsCsv}]]*/ '';
+    const contentoresGuardados = (contentoresGuardadosCsv || '').split(',').filter(Boolean);
+    const vinhoEngGuardado = /*[[${cert.engarrafado != null ? cert.engarrafado.nome : null}]]*/ null;
+
+    function esc(t) { const d = document.createElement('div'); d.textContent = t == null ? '' : t; return d.innerHTML; }
+
+    /** Vinhos distintos de uma lista de linhas, com o rotulo "Nome — Tipo — Ano". */
+    function opcoesVinho(linhas, selecionado) {
+        const vistos = {};
+        let h = '<option value="">— escolher vinho —</option>';
+        linhas.forEach(function (l) {
+            if (vistos[l.vinho]) return;
+            vistos[l.vinho] = true;
+            h += '<option value="' + esc(l.vinho) + '"' + (l.vinho === selecionado ? ' selected' : '') + '>' + esc(l.vinhoRotulo) + '</option>';
+        });
+        return h;
+    }
+
+    // ---------- vinho engarrafado ----------
 
     function tipoEmbalagemEscolhido() {
         const r = document.querySelector('[name="tipoEmbalagem"]:checked');
         return r ? r.value : 'GARRAFA';
     }
 
-    /** Mostra só os contentores do tipo de embalagem escolhido. */
+    /** Vinhos com contentores por certificar, do tipo de embalagem escolhido. */
     function alternarTipoEmbalagem() {
         const tipo = tipoEmbalagemEscolhido();
         const bib = tipo === 'BAG_IN_BOX';
-        const lista = contentoresPorTipo[tipo] || [];
-        const sel = document.getElementById('ce-contentor');
-        let h = '<option value="">— escolher contentor —</option>';
-        lista.forEach(function (c) { h += '<option value="' + c.id + '">' + c.label + '</option>'; });
-        sel.innerHTML = h;
-        if (contentorGuardado) sel.value = contentorGuardado;
+        const linhas = contentoresDisponiveis.filter(function (c) { return c.tipo === tipo; });
+        const sel = document.getElementById('ce-vinho');
+        const atual = sel.value || vinhoEngGuardado || vinhoDosGuardados(linhas);
+        sel.innerHTML = opcoesVinho(linhas, atual);
         document.getElementById('lblCertQtd').textContent = bib ? 'Unidades' : 'Garrafas';
-        document.getElementById('ce-ajuda').textContent = lista.length
-            ? 'Só aparecem contentores com vinho ainda não certificado.'
+        document.getElementById('ce-ajuda').textContent = linhas.length
+            ? 'Só aparecem vinhos com contentores ainda não certificados.'
             : (bib ? 'Não há bag-in-box por certificar.' : 'Não há contentores de garrafas por certificar.');
+        mostrarContentores();
     }
+
+    function vinhoDosGuardados(linhas) {
+        const c = linhas.find(function (l) { return contentoresGuardados.indexOf(String(l.id)) >= 0 || String(l.id) === String(contentorAmostra); });
+        return c ? c.vinho : null;
+    }
+
+    /** Contentores do vinho escolhido: marcar os a certificar e o das amostras. */
+    function mostrarContentores() {
+        const tipo = tipoEmbalagemEscolhido();
+        const vinho = document.getElementById('ce-vinho').value;
+        const box = document.getElementById('ce-itens');
+        if (!vinho) { box.innerHTML = '<span class="text-muted small">Escolha o vinho.</span>'; return; }
+        const lista = contentoresDisponiveis.filter(function (c) { return c.tipo === tipo && c.vinho === vinho; });
+        if (!lista.length) { box.innerHTML = '<span class="text-muted small">Sem contentores por certificar para este vinho.</span>'; return; }
+        box.innerHTML = lista.map(function (c) {
+            const marcado = contentoresGuardados.indexOf(String(c.id)) >= 0 || lista.length === 1;
+            const amostra = String(c.id) === String(contentorAmostra) || lista.length === 1;
+            return '<div class="d-flex align-items-center gap-3 py-1">'
+                + '<div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="contentorIds" value="' + c.id + '" id="ct' + c.id + '"' + (marcado ? ' checked' : '') + '>'
+                + '<label class="form-check-label small" for="ct' + c.id + '">' + esc(c.label) + '</label></div>'
+                + '<div class="form-check mb-0"><input class="form-check-input" type="radio" name="contentorId" value="' + c.id + '" id="ca' + c.id + '"' + (amostra ? ' checked' : '') + '>'
+                + '<label class="form-check-label small text-muted" for="ca' + c.id + '">amostras daqui</label></div>'
+                + '</div>';
+        }).join('');
+    }
+
+    // ---------- vinho a granel ----------
 
     function linhaItem(id, label) {
         return '<div class="d-flex align-items-center gap-3 py-1">'
             + '<div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="itemIds" value="' + id + '" id="it' + id + '">'
-            + '<label class="form-check-label small" for="it' + id + '">' + label + '</label></div>'
+            + '<label class="form-check-label small" for="it' + id + '">' + esc(label) + '</label></div>'
             + '<div class="form-check mb-0"><input class="form-check-input" type="radio" name="amostraId" value="' + id + '" id="am' + id + '">'
             + '<label class="form-check-label small text-muted" for="am' + id + '">amostra</label></div>'
             + '</div>';
     }
 
+    /** Vinhos com granel por certificar no local escolhido. */
+    function popularVinhosGranel() {
+        const local = document.getElementById('cert-adega').value;
+        const sel = document.getElementById('cert-vinho');
+        const linhas = local ? granelDisponivel.filter(function (m) { return m.localRef === local; }) : [];
+        sel.innerHTML = opcoesVinho(linhas, sel.value);
+        filtrarGranel();
+    }
+
     function filtrarGranel() {
-        const adega = document.getElementById('cert-adega').value;
+        const local = document.getElementById('cert-adega').value;
         const vinho = document.getElementById('cert-vinho').value;
         const box = document.getElementById('cert-granel-itens');
-        if (!adega || !vinho) { box.innerHTML = '<span class="text-muted small">Escolha a adega e o vinho.</span>'; return; }
-        const lista = granelDisponivel.filter(function (m) { return String(m.adegaId) === adega && String(m.vinhoId) === vinho; });
-        box.innerHTML = lista.length ? lista.map(function (m) { return linhaItem(m.id, m.label); }).join('')
-            : '<span class="text-muted small">Sem depósitos por certificar para este vinho nesta adega.</span>';
+        if (!local) { box.innerHTML = '<span class="text-muted small">Escolha a adega ou o armazém.</span>'; return; }
+        if (!vinho) {
+            const ha = granelDisponivel.some(function (m) { return m.localRef === local; });
+            box.innerHTML = '<span class="text-muted small">' + (ha ? 'Escolha o vinho.' : 'Sem vinho a granel por certificar neste local.') + '</span>';
+            return;
+        }
+        const lista = granelDisponivel.filter(function (m) { return m.localRef === local && m.vinho === vinho; });
+        box.innerHTML = lista.map(function (m) { return linhaItem(m.id, m.label); }).join('');
     }
 
     function toggleAlvo() {
@@ -179,7 +241,7 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         toggleAlvo();
-        filtrarGranel();
+        popularVinhosGranel();
         alternarTipoEmbalagem();
     });
 </script>

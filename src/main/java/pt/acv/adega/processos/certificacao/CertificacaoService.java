@@ -14,7 +14,9 @@ import pt.acv.adega.produtos.VinhoEngarrafadoRepository;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Fecho/reabertura da certificacao. Ao fechar com resultado APROVADO, marca o
@@ -44,6 +46,19 @@ public class CertificacaoService {
         ProcessoCertificacao p = repo.findById(id)
                 .orElseThrow(() -> new CertificacaoException("Certificação não encontrada."));
         if (p.getEstado() == EstadoProcesso.FECHADO) throw new CertificacaoException("A certificação já está fechada.");
+
+        // Vinho engarrafado (novo): certificam-se exatamente os contentores marcados.
+        List<Long> contentores = idsContentores(p);
+        if (p.getAlvo() != AlvoCertificacao.GRANEL && !contentores.isEmpty()) {
+            boolean ok = p.getResultado() == ResultadoCertificacao.APROVADO;
+            for (Long cid : contentores) marcarContentor(p, cid, ok, true);
+            acertarVinhosEngarrafados(p, contentores, ok);
+            p.setEstado(EstadoProcesso.FECHADO);
+            if (p.getDataHoraFim() == null) p.setDataHoraFim(LocalDateTime.now());
+            p.setDataFecho(LocalDateTime.now());
+            repo.save(p);
+            return;
+        }
 
         List<Long> ids = idsParaCertificar(p);
         // Contentor cheio a mao na ficha: nao ha ficha de vinho engarrafado, por
@@ -84,6 +99,15 @@ public class CertificacaoService {
         ProcessoCertificacao p = repo.findById(id)
                 .orElseThrow(() -> new CertificacaoException("Certificação não encontrada."));
         if (p.getEstado() == EstadoProcesso.ABERTO) return;
+        List<Long> contentores = idsContentores(p);
+        if (p.getAlvo() != AlvoCertificacao.GRANEL && !contentores.isEmpty()) {
+            for (Long cid : contentores) marcarContentor(p, cid, false, false);
+            acertarVinhosEngarrafados(p, contentores, false);
+            p.setEstado(EstadoProcesso.ABERTO);
+            p.setDataFecho(null);
+            repo.save(p);
+            return;
+        }
         List<Long> paraLimpar = idsParaCertificar(p);
         if (paraLimpar.isEmpty() && p.getAlvo() != AlvoCertificacao.GRANEL && p.getContentorId() != null) {
             marcarSoOContentor(p, false);
@@ -170,6 +194,66 @@ public class CertificacaoService {
                         c::setCertificado, c::setValidadeCertificacao, c::setCertificacaoCodigo,
                         c::setCertificadoPdf, c::setCertificadoPdfNome, c::setCertificadoPdfTipo);
                 contentorRepo.save(c);
+            });
+        }
+    }
+
+    /** Contentores marcados no processo (vinho engarrafado, versao com varios contentores). */
+    private List<Long> idsContentores(ProcessoCertificacao p) {
+        List<Long> ids = new ArrayList<>();
+        if (p.getContentoresIdsCsv() == null || p.getContentoresIdsCsv().isBlank()) return ids;
+        for (String s : p.getContentoresIdsCsv().split(",")) {
+            try { ids.add(Long.valueOf(s.trim())); } catch (Exception ignored) { }
+        }
+        return ids;
+    }
+
+    /**
+     * Certifica (ou limpa) um contentor marcado. Ao limpar (reabrir), so' mexe
+     * nos que foram certificados por este processo.
+     */
+    private void marcarContentor(ProcessoCertificacao p, Long id, boolean aprovado, boolean fechar) {
+        if (p.getTipoEmbalagem() == pt.acv.adega.fichas.TipoEmbalagem.BAG_IN_BOX) {
+            bibRepo.findById(id).ifPresent(c -> {
+                if (!fechar && !p.getCodigo().equals(c.getCertificacaoCodigo())) return;
+                aplicar(aprovado, aprovado ? p : null,
+                        c::setCertificado, c::setValidadeCertificacao, c::setCertificacaoCodigo,
+                        c::setCertificadoPdf, c::setCertificadoPdfNome, c::setCertificadoPdfTipo);
+                bibRepo.save(c);
+            });
+        } else {
+            contentorRepo.findById(id).ifPresent(c -> {
+                if (!fechar && !p.getCodigo().equals(c.getCertificacaoCodigo())) return;
+                aplicar(aprovado, aprovado ? p : null,
+                        c::setCertificado, c::setValidadeCertificacao, c::setCertificacaoCodigo,
+                        c::setCertificadoPdf, c::setCertificadoPdfNome, c::setCertificadoPdfTipo);
+                contentorRepo.save(c);
+            });
+        }
+    }
+
+    /**
+     * A ficha do vinho engarrafado so' fica certificada quando todos os seus
+     * contentores com stock estao certificados; assim os que ficaram de fora
+     * continuam a aparecer para uma proxima certificacao.
+     */
+    private void acertarVinhosEngarrafados(ProcessoCertificacao p, List<Long> contentores, boolean aprovado) {
+        Set<Long> vinhos = new LinkedHashSet<>();
+        boolean bib = p.getTipoEmbalagem() == pt.acv.adega.fichas.TipoEmbalagem.BAG_IN_BOX;
+        for (Long cid : contentores) {
+            Long veg = bib ? bibRepo.findById(cid).map(ContentorBagInBox::getVinhoEmbaladoId).orElse(null)
+                    : contentorRepo.findById(cid).map(ContentorGarrafas::getVinhoEngarrafadoId).orElse(null);
+            if (veg != null) vinhos.add(veg);
+        }
+        for (Long veg : vinhos) {
+            boolean todos = contentorRepo.findByVinhoEngarrafadoId(veg).stream()
+                    .filter(c -> c.getGarrafasAtuais() > 0).allMatch(ContentorGarrafas::isCertificado)
+                    && bibRepo.findByVinhoEmbaladoIdOrderByNomeAsc(veg).stream()
+                    .filter(c -> c.getUnidadesAtuais() > 0).allMatch(ContentorBagInBox::isCertificado);
+            engarrafadoRepo.findById(veg).ifPresent(v -> {
+                v.setCertificado(aprovado && todos);
+                v.setValidadeCertificacao(aprovado && todos ? p.getValidade() : null);
+                engarrafadoRepo.save(v);
             });
         }
     }

@@ -124,7 +124,7 @@ public class HistoricoService {
         add(m, DescritorProcesso.simples("loteamento-construcao", "Construção dos lotes", "Fase 6.2", "bi-diagram-2",
                 this::loteamentoConstrucao).comRotulos(null, "Origem", "Destino", "Litros"));
         add(m, DescritorProcesso.simples("certificacao", "Certificação", "Fase 7", "bi-patch-check",
-                this::certificacao).comRotulos("Alvo", null, null, "Resultado"));
+                this::certificacao).comRotulos("Fase do produto", null, null, "Resultado"));
         add(m, DescritorProcesso.simples("engarrafamento", "Engarrafamento", "Fase 8", "bi-bottle",
                 this::engarrafamento).comRotulos("Embalagem", "Vinho a granel", "Contentores", "Garrafas / litros"));
         add(m, DescritorProcesso.simples("rotulagem", "Rotulagem e embalamento", "Fase 9", "bi-tags",
