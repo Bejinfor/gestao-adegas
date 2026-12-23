@@ -26,17 +26,19 @@ public class TalhaController {
     private final CastaRepository castaRepo;
     private final CodigoService codigoService;
     private final MostoRepository mostoRepo;
+    private final FiltroVinhoService filtroVinho;
     private final pt.acv.adega.movimentos.EtiquetaService etiquetas;
 
     public TalhaController(TalhaRepository repo, AdegaRepository adegaRepo, CastaRepository castaRepo,
                            CodigoService codigoService, MostoRepository mostoRepo,
-                           pt.acv.adega.movimentos.EtiquetaService etiquetas) {
+                           pt.acv.adega.movimentos.EtiquetaService etiquetas, FiltroVinhoService filtroVinho) {
         this.repo = repo;
         this.adegaRepo = adegaRepo;
         this.castaRepo = castaRepo;
         this.codigoService = codigoService;
         this.mostoRepo = mostoRepo;
         this.etiquetas = etiquetas;
+        this.filtroVinho = filtroVinho;
     }
 
     @GetMapping("/{id}/etiqueta")
@@ -64,14 +66,23 @@ public class TalhaController {
     }
 
     @GetMapping
-    public String listar(Model model) {
-        List<Talha> talhas = repo.findAllByOrderByIdentificacaoAsc();
+    public String listar(@RequestParam(required = false) pt.acv.adega.planeamento.TipoVinho tipoVinho,
+                         @RequestParam(required = false) Integer anoVinho,
+                         @RequestParam(required = false) String vinho,
+                         Model model) {
+        List<Talha> todas = repo.findAllByOrderByIdentificacaoAsc();
+        FiltroVinhoService.Filtro filtro = filtroVinho.preparar(tipoVinho, anoVinho, vinho, model);
         // Resumo do conteudo (o que esta dentro de cada talha) para a listagem.
         java.util.Map<Long, String> conteudoResumo = new java.util.LinkedHashMap<>();
-        for (Talha t : talhas) {
+        List<Talha> talhas = new ArrayList<>();
+        for (Talha t : todas) {
             List<Mosto> dentro = mostoRepo.findByTalhaId(t.getId());
+            if (!filtro.aceita(vinhos(dentro))) continue;
+            talhas.add(t);
             if (!dentro.isEmpty()) conteudoResumo.put(t.getId(), resumir(dentro));
         }
+        model.addAttribute("totalGeral", todas.size());
+        model.addAttribute("totalFiltrado", talhas.size());
         model.addAttribute("talhas", talhas);
         model.addAttribute("conteudoResumo", conteudoResumo);
         return "fichas/talhas/lista";
@@ -244,6 +255,13 @@ public class TalhaController {
      * interessa ver de relance na tabela; o estado e as castas ficam a seguir.
      * Ex.: "Talha Branco 2026 — 500 L · em fermentação (Antão Vaz)".
      */
+    /** Vinhos que estao de facto na talha (fichas com litros). */
+    private static List<String> vinhos(List<Mosto> dentro) {
+        List<String> out = new ArrayList<>();
+        for (Mosto m : dentro) if (m.getLitros() != null && m.getLitros().signum() > 0) out.add(m.getVinhoNome());
+        return out;
+    }
+
     private String resumir(List<Mosto> dentro) {
         List<String> partes = new ArrayList<>();
         for (Mosto m : dentro) {

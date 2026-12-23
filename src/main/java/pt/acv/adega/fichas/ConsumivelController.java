@@ -17,18 +17,34 @@ public class ConsumivelController {
     private final CodigoService codigoService;
     private final MovimentoStockService movimentos;
     private final CoberturaConsumivelService cobertura;
+    private final FiltroVinhoService filtroVinho;
 
     public ConsumivelController(ConsumivelRepository repo, CodigoService codigoService,
-                                MovimentoStockService movimentos, CoberturaConsumivelService cobertura) {
+                                MovimentoStockService movimentos, CoberturaConsumivelService cobertura,
+                                FiltroVinhoService filtroVinho) {
         this.repo = repo;
         this.codigoService = codigoService;
         this.movimentos = movimentos;
         this.cobertura = cobertura;
+        this.filtroVinho = filtroVinho;
     }
 
     @GetMapping
-    public String listar(Model model) {
-        var consumiveis = repo.findAllByOrderByTipoAscDescricaoAsc();
+    public String listar(@RequestParam(required = false) TipoConsumivel tipoConsumivel,
+                         @RequestParam(required = false) pt.acv.adega.planeamento.TipoVinho tipoVinho,
+                         @RequestParam(required = false) Integer anoVinho,
+                         @RequestParam(required = false) String vinho,
+                         Model model) {
+        var todos = repo.findAllByOrderByTipoAscDescricaoAsc();
+        FiltroVinhoService.Filtro filtro = filtroVinho.preparar(tipoVinho, anoVinho, vinho, model);
+        var consumiveis = todos.stream()
+                .filter(c -> tipoConsumivel == null || c.getTipo() == tipoConsumivel)
+                .filter(c -> filtro.aceita(c.getVinhoNome()))
+                .toList();
+        model.addAttribute("tiposConsumivel", TipoConsumivel.values());
+        model.addAttribute("fTipoConsumivel", tipoConsumivel);
+        model.addAttribute("totalGeral", todos.size());
+        model.addAttribute("totalFiltrado", consumiveis.size());
         model.addAttribute("consumiveis", consumiveis);
         model.addAttribute("coberturas", cobertura.calcularTodos(consumiveis));
         return "fichas/consumiveis/lista";

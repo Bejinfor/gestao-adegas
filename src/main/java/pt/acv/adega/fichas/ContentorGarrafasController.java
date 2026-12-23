@@ -18,17 +18,20 @@ public class ContentorGarrafasController {
     private final CodigoService codigoService;
     private final pt.acv.adega.produtos.FichaVinhoContentorService fichaVinho;
     private final pt.acv.adega.movimentos.EtiquetaService etiquetas;
+    private final FiltroVinhoService filtroVinho;
 
     public ContentorGarrafasController(ContentorGarrafasRepository repo, ArmazemRepository armazemRepo,
                                        AdegaRepository adegaRepo, CodigoService codigoService,
                                        pt.acv.adega.produtos.FichaVinhoContentorService fichaVinho,
-                                       pt.acv.adega.movimentos.EtiquetaService etiquetas) {
+                                       pt.acv.adega.movimentos.EtiquetaService etiquetas,
+                                       FiltroVinhoService filtroVinho) {
         this.repo = repo;
         this.armazemRepo = armazemRepo;
         this.adegaRepo = adegaRepo;
         this.codigoService = codigoService;
         this.fichaVinho = fichaVinho;
         this.etiquetas = etiquetas;
+        this.filtroVinho = filtroVinho;
     }
 
     /** Etiqueta 9 x 7 cm do contentor, com o historico do ano civil. */
@@ -75,8 +78,16 @@ public class ContentorGarrafasController {
     }
 
     @GetMapping
-    public String listar(Model model) {
-        model.addAttribute("contentores", repo.findAllByOrderByNomeAsc());
+    public String listar(@RequestParam(required = false) pt.acv.adega.planeamento.TipoVinho tipoVinho,
+                         @RequestParam(required = false) Integer anoVinho,
+                         @RequestParam(required = false) String vinho,
+                         Model model) {
+        var todos = repo.findAllByOrderByNomeAsc();
+        FiltroVinhoService.Filtro filtro = filtroVinho.preparar(tipoVinho, anoVinho, vinho, model);
+        var lista = todos.stream().filter(c -> filtro.aceita(c.getVinhoNome())).toList();
+        model.addAttribute("contentores", lista);
+        model.addAttribute("totalGeral", todos.size());
+        model.addAttribute("totalFiltrado", lista.size());
         return "fichas/contentores/lista";
     }
 

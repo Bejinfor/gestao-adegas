@@ -8,6 +8,58 @@
   (ano, local, vinho) e as mesmas variaveis no modelo, por isso partilham este
   bloco em vez de o repetirem cada um a sua maneira.
 -->
+<!--
+    Filtros por vinho nas listas das fichas (talhas, depósitos, contentores,
+    paletes, consumíveis): tipo, ano e vinho da tabela de vinhos. Opções vindas
+    de FiltroVinhoService.preparar; o vinho vem de vinhosTabela (todas as
+    páginas). Nos consumíveis aparece também o tipo de consumível.
+-->
+<div th:fragment="vinho(acao)" class="card shadow-sm mb-3">
+    <form method="get" th:action="@{${acao}}" class="card-body row g-2 align-items-end">
+        <div class="col-md-3" th:if="${tiposConsumivel != null}">
+            <label class="form-label small mb-1">Tipo de consumível</label>
+            <select name="tipoConsumivel" class="form-select form-select-sm">
+                <option value="">Todos</option>
+                <option th:each="t : ${tiposConsumivel}" th:value="${t}" th:text="${t.descricao}"
+                        th:selected="${t == fTipoConsumivel}"></option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Tipo do vinho</label>
+            <select name="tipoVinho" class="form-select form-select-sm">
+                <option value="">Todos</option>
+                <option th:each="t : ${tiposVinho}" th:value="${t}" th:text="${t.descricao}"
+                        th:selected="${t == fTipoVinho}"></option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Ano</label>
+            <select name="anoVinho" class="form-select form-select-sm">
+                <option value="">Todos</option>
+                <option th:each="a : ${anosVinho}" th:value="${a}" th:text="${a}"
+                        th:selected="${fAnoVinho != null and fAnoVinho == a}"></option>
+            </select>
+        </div>
+        <div th:class="${tiposConsumivel != null} ? 'col-md-3' : 'col-md-4'">
+            <label class="form-label small mb-1">Vinho</label>
+            <select name="vinho" class="form-select form-select-sm">
+                <option value="">Todos</option>
+                <option th:each="v : ${vinhosTabela}" th:value="${v.designacao}" th:text="${v.rotulo}"
+                        th:selected="${v.designacao == fVinho}"></option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-sm btn-primary w-100"><i class="bi bi-funnel"></i> Filtrar</button>
+        </div>
+        <div class="col-12 d-flex align-items-center gap-2"
+             th:if="${filtroVinhoAtivo or (fTipoConsumivel != null)}">
+            <a th:href="@{${acao}}" class="btn btn-sm btn-outline-secondary">Limpar filtros</a>
+            <span class="text-muted small">A mostrar <strong th:text="${totalFiltrado}">0</strong>
+                de <strong th:text="${totalGeral}">0</strong>.</span>
+        </div>
+    </form>
+</div>
+
 <div th:fragment="anoLocalVinho(acao)" class="card shadow-sm mb-3">
     <form method="get" th:action="@{${acao}}" class="card-body row g-2 align-items-end">
         <div th:class="${tiposEmbalagem != null} ? 'col-md-2' : 'col-md-3'">

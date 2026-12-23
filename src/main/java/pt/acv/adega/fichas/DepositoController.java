@@ -27,16 +27,18 @@ public class DepositoController {
     private final CodigoService codigoService;
     private final pt.acv.adega.produtos.MostoRepository mostoRepo;
     private final pt.acv.adega.movimentos.EtiquetaService etiquetas;
+    private final FiltroVinhoService filtroVinho;
 
     public DepositoController(DepositoRepository repo, AdegaRepository adegaRepo, ArmazemRepository armazemRepo,
                               CodigoService codigoService, pt.acv.adega.produtos.MostoRepository mostoRepo,
-                              pt.acv.adega.movimentos.EtiquetaService etiquetas) {
+                              pt.acv.adega.movimentos.EtiquetaService etiquetas, FiltroVinhoService filtroVinho) {
         this.repo = repo;
         this.adegaRepo = adegaRepo;
         this.armazemRepo = armazemRepo;
         this.codigoService = codigoService;
         this.mostoRepo = mostoRepo;
         this.etiquetas = etiquetas;
+        this.filtroVinho = filtroVinho;
     }
 
     @GetMapping("/{id}/etiqueta")
@@ -61,15 +63,26 @@ public class DepositoController {
     }
 
     @GetMapping
-    public String listar(Model model) {
-        List<Deposito> depositos = repo.findAllByOrderByIdentificacaoAsc();
-        model.addAttribute("depositos", depositos);
+    public String listar(@RequestParam(required = false) pt.acv.adega.planeamento.TipoVinho tipoVinho,
+                         @RequestParam(required = false) Integer anoVinho,
+                         @RequestParam(required = false) String vinho,
+                         Model model) {
+        List<Deposito> todos = repo.findAllByOrderByIdentificacaoAsc();
+        FiltroVinhoService.Filtro filtro = filtroVinho.preparar(tipoVinho, anoVinho, vinho, model);
         // O que está dentro de cada um, com o nome do vinho à frente.
         Map<Long, String> conteudoResumo = new LinkedHashMap<>();
-        for (Deposito d : depositos) {
+        List<Deposito> depositos = new ArrayList<>();
+        for (Deposito d : todos) {
             List<Mosto> dentro = mostoRepo.findByDepositoId(d.getId());
+            List<String> vinhos = new ArrayList<>();
+            for (Mosto m : dentro) if (m.getLitros() != null && m.getLitros().signum() > 0) vinhos.add(m.getVinhoNome());
+            if (!filtro.aceita(vinhos)) continue;
+            depositos.add(d);
             if (!dentro.isEmpty()) conteudoResumo.put(d.getId(), resumir(dentro));
         }
+        model.addAttribute("depositos", depositos);
+        model.addAttribute("totalGeral", todos.size());
+        model.addAttribute("totalFiltrado", depositos.size());
         model.addAttribute("conteudoResumo", conteudoResumo);
         return "fichas/depositos/lista";
     }
