@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt">
+<head th:replace="~{fragments/layout :: head('Vinhos existentes')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+        <div>
+            <h3 class="mb-1"><i class="bi bi-cup-straw"></i> Vinhos existentes</h3>
+            <p class="text-muted mb-0">
+                <strong th:text="${fProduto.descricao}">Produto</strong>
+                <span th:text="${passado} ? 'em ' + ${#temporals.format(fData, 'dd/MM/yyyy')} : 'hoje (' + ${#temporals.format(hoje, 'dd/MM/yyyy')} + ')'"></span>
+                — recipientes onde o vinho <span th:text="${passado} ? 'estava' : 'está'">está</span>.
+            </p>
+        </div>
+        <button class="btn btn-outline-secondary btn-sm d-print-none" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button>
+    </div>
+
+    <div class="card shadow-sm mb-3 d-print-none"><div class="card-body">
+        <form th:action="@{/listagens/vinhos}" method="get" class="row g-2 align-items-end" id="frm">
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Data</label>
+                <input type="date" name="data" class="form-control form-control-sm" th:value="${fData}" th:max="${hoje}">
+                <div class="form-text">Vazio = hoje.</div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">1. Produto</label>
+                <select name="produto" class="form-select form-select-sm" onchange="certVisivel()" id="sel-produto">
+                    <option th:each="p : ${produtos}" th:value="${p}" th:text="${p.descricao}" th:selected="${p == fProduto}"></option>
+                </select>
+            </div>
+            <div class="col-md-2" id="grp-cert">
+                <label class="form-label small mb-1">2. Certificação</label>
+                <select name="certificacao" class="form-select form-select-sm">
+                    <option value="TODOS" th:selected="${fCertificacao == 'TODOS'}">Todos</option>
+                    <option value="SIM" th:selected="${fCertificacao == 'SIM'}">Certificados</option>
+                    <option value="NAO" th:selected="${fCertificacao == 'NAO'}">Não certificados</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">3. Tipo</label>
+                <select name="tipo" class="form-select form-select-sm">
+                    <option value="">Todos</option>
+                    <option th:each="t : ${tipos}" th:value="${t}" th:text="${t.descricao}" th:selected="${t == fTipo}"></option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Nome</label>
+                <select name="nome" class="form-select form-select-sm">
+                    <option value="">Todos</option>
+                    <option th:each="n : ${nomes}" th:value="${n}" th:text="${n}" th:selected="${n == fNome}"></option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small mb-1">Ano</label>
+                <select name="ano" class="form-select form-select-sm">
+                    <option value="">Todos</option>
+                    <option th:each="a : ${anos}" th:value="${a}" th:text="${a}" th:selected="${fAno != null and fAno == a}"></option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button class="btn btn-sm w-100 text-white" style="background-color:#6b1f2a;" type="submit"><i class="bi bi-search"></i> Listar</button>
+            </div>
+        </form>
+    </div></div>
+
+    <div class="alert alert-info py-2 small" th:if="${passado}">
+        <i class="bi bi-info-circle"></i> Valores <strong>reconstruídos</strong> a partir do histórico de movimentos
+        (a quantidade de hoje menos o que entrou e saiu depois dessa data). Mosto ou granel decide-se pela data em que o
+        vinho passou a limpo; certificado, por haver certificação aprovada e válida nessa data.
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0 align-middle">
+                <thead>
+                <tr><th>Vinho</th><th>Recipiente</th><th>Local</th><th class="text-end">Quantidade</th>
+                    <th th:if="${temCertificacao or fProduto.name() == 'ROTULADO'}">Certificação</th></tr>
+                </thead>
+                <tbody>
+                <th:block th:each="l, s : ${linhas}">
+                    <!-- Subtotal no fim de cada vinho -->
+                    <tr>
+                        <td>
+                            <span th:text="${rotulos.getOrDefault(l.vinho, l.vinho)}"></span>
+                            <span th:unless="${rotulos.containsKey(l.vinho)}" class="badge bg-secondary-subtle text-secondary-emphasis ms-1"
+                                  title="Este nome não está na tabela de vinhos">fora da tabela</span>
+                        </td>
+                        <td th:text="${l.recipiente}"></td>
+                        <td th:text="${l.local}"></td>
+                        <td class="text-end fw-semibold" th:text="${l.quantidadeTexto}"></td>
+                        <td th:if="${temCertificacao or fProduto.name() == 'ROTULADO'}">
+                            <span th:if="${l.certificado}" class="badge bg-success">Certificado</span>
+                            <span th:if="${l.certificado and l.validade != null}" class="small text-muted"
+                                  th:text="'até ' + ${#temporals.format(l.validade, 'dd/MM/yyyy')}"></span>
+                            <span th:unless="${l.certificado}" class="badge bg-secondary">Não certificado</span>
+                        </td>
+                    </tr>
+                    <tr th:if="${s.last or linhas[s.index + 1].vinho != l.vinho}" class="table-light">
+                        <td colspan="3" class="text-end small text-muted" th:text="'Total ' + ${rotulos.getOrDefault(l.vinho, l.vinho)}"></td>
+                        <td class="text-end fw-bold" th:text="${totaisPorVinho.get(l.vinho)}"></td>
+                        <td th:if="${temCertificacao or fProduto.name() == 'ROTULADO'}"></td>
+                    </tr>
+                </th:block>
+                <tr th:if="${linhas.isEmpty()}"><td colspan="5" class="text-center text-muted py-4">Sem vinho com estes filtros.</td></tr>
+                </tbody>
+                <tfoot th:unless="${linhas.isEmpty()}">
+                <tr><th colspan="3" class="text-end">Total geral</th><th class="text-end" th:text="${totalGeral}"></th>
+                    <th th:if="${temCertificacao or fProduto.name() == 'ROTULADO'}"></th></tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+    // A certificacao so' se escolhe no vinho a granel e no engarrafado.
+    function certVisivel() {
+        const p = document.getElementById('sel-produto').value;
+        document.getElementById('grp-cert').style.display = (p === 'GRANEL' || p === 'ENGARRAFADO') ? '' : 'none';
+    }
+    certVisivel();
+</script>
+</body>
+</html>

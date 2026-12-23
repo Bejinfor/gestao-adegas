@@ -81,7 +81,13 @@
                 <li class="nav-item">
                     <a class="nav-link" th:href="@{/movimentos}"><i class="bi bi-arrow-down-up"></i> Movimentos</a>
                 </li>
-                <li class="nav-item"><a class="nav-link" th:href="@{/listagens}">Listagens</a></li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Listagens</a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" th:href="@{/listagens/vinhos}">Vinhos existentes (hoje ou numa data)</a></li>
+                        <li><a class="dropdown-item" th:href="@{/listagens}">Fichas por datas</a></li>
+                    </ul>
+                </li>
                 <li class="nav-item" sec:authorize="hasRole('ADMIN')">
                     <a class="nav-link" th:href="@{/utilizadores}"><i class="bi bi-person-gear"></i> Utilizadores</a>
                 </li>
