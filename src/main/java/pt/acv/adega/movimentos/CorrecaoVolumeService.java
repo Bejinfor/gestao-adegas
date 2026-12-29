@@ -37,12 +37,14 @@ public class CorrecaoVolumeService {
     private final ContentorGarrafasRepository contentorRepo;
     private final ContentorBagInBoxRepository bibRepo;
     private final MovimentoStockService movimentos;
+    private final pt.acv.adega.fichas.ConsumivelRepository consumivelRepo;
     private final pt.acv.adega.fichas.CertificacaoContentorService certContentor;
 
     public CorrecaoVolumeService(TalhaRepository talhaRepo, DepositoRepository depositoRepo,
                                  MostoRepository mostoRepo, ContentorGarrafasRepository contentorRepo,
                                  ContentorBagInBoxRepository bibRepo, MovimentoStockService movimentos,
-            pt.acv.adega.fichas.CertificacaoContentorService certContentor) {
+            pt.acv.adega.fichas.CertificacaoContentorService certContentor,
+            pt.acv.adega.fichas.ConsumivelRepository consumivelRepo) {
         this.talhaRepo = talhaRepo;
         this.depositoRepo = depositoRepo;
         this.mostoRepo = mostoRepo;
@@ -50,6 +52,7 @@ public class CorrecaoVolumeService {
         this.bibRepo = bibRepo;
         this.movimentos = movimentos;
         this.certContentor = certContentor;
+        this.consumivelRepo = consumivelRepo;
     }
 
     /** Devolve o texto do que foi feito, para a mensagem de sucesso. */
@@ -113,6 +116,22 @@ public class CorrecaoVolumeService {
                 "unidades", motivo, "");
         movimentos.palete(c, n - anterior, ORIGEM, descricao, null);
         return "Palete " + c.getNome() + ": " + anterior + " → " + n + " unidades";
+    }
+
+    /** Acerto do stock de um consumivel (so' o administrador — ver SecurityConfig). */
+    @Transactional
+    public String corrigirConsumivel(Long id, BigDecimal novo, String motivo) {
+        pt.acv.adega.fichas.Consumivel c = consumivelRepo.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Consumível não encontrado."));
+        String unidade = c.getUnidade() != null && !c.getUnidade().isBlank() ? c.getUnidade() : "un";
+        int anterior = c.getStock();
+        int n = inteiro(novo, unidade);
+        validar(BigDecimal.valueOf(anterior), BigDecimal.valueOf(n), motivo);
+        c.setStock(n);
+        consumivelRepo.save(c);
+        String descricao = descricao(BigDecimal.valueOf(anterior), BigDecimal.valueOf(n), null, unidade, motivo, "");
+        movimentos.consumivel(c, n - anterior, ORIGEM, descricao);
+        return c.getDescricao() + ": " + anterior + " → " + n + " " + unidade;
     }
 
     /** Garrafas e unidades contam-se por inteiro. */

@@ -44,6 +44,11 @@
             <dt class="col-sm-3">Caixas</dt><dd class="col-sm-9">
                 <span th:text="${rotulagem.numeroCaixas}"></span> ×
                 <span th:text="${rotulagem.caixa != null ? rotulagem.caixa.descricao : '—'}"></span></dd>
+            <dt class="col-sm-3">Etiquetas</dt><dd class="col-sm-9">
+                <th:block th:if="${rotulagem.etiqueta != null}">
+                    <span th:text="${rotulagem.numeroEtiquetas}"></span> ×
+                    <span th:text="${rotulagem.etiqueta.descricao}"></span></th:block>
+                <span th:if="${rotulagem.etiqueta == null}">—</span></dd>
             <dt class="col-sm-3">Responsável</dt><dd class="col-sm-9" th:text="${rotulagem.responsavel != null ? rotulagem.responsavel.nome : '—'}"></dd>
             <dt class="col-sm-3">Início</dt><dd class="col-sm-9" th:text="${rotulagem.dataHoraInicio != null ? #temporals.format(rotulagem.dataHoraInicio,'dd-MM-yyyy HH:mm') : '—'}"></dd>
             <dt class="col-sm-3">Meios</dt><dd class="col-sm-9" th:text="${rotulagem.meios ?: '—'}"></dd>

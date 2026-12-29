@@ -393,7 +393,9 @@ public class HistoricoService {
             out.add(base(r, r.getCodigo(), dia(r))
                     .vinho(r.getEngarrafado() != null ? r.getEngarrafado().getNome() : null)
                     .adega(r.getLocalNome())
-                    .detalhe(r.getCaixasRotuladas() + " caixa(s) · " + r.getNumeroGarrafas() + " garrafas")
+                    .detalhe(r.getCaixasRotuladas() + " caixa(s) · " + r.getNumeroGarrafas() + " garrafas"
+                            + (r.getRotulo() != null ? " · rótulo " + r.getRotulo().getDescricao() : "")
+                            + (r.getEtiqueta() != null ? " · " + r.getNumeroEtiquetas() + " etiqueta(s) " + r.getEtiqueta().getDescricao() : ""))
                     .url("/processos/rotulagem/" + r.getId())
                     .build());
         }

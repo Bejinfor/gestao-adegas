@@ -32,11 +32,13 @@ public class CorrecaoVolumeController {
     private final MovimentoStockRepository movRepo;
     private final ContentorGarrafasRepository contentorRepo;
     private final ContentorBagInBoxRepository bibRepo;
+    private final pt.acv.adega.fichas.ConsumivelRepository consumivelRepo;
 
     public CorrecaoVolumeController(CorrecaoVolumeService service, TalhaRepository talhaRepo,
                                     DepositoRepository depositoRepo, MostoRepository mostoRepo,
                                     MovimentoStockRepository movRepo, ContentorGarrafasRepository contentorRepo,
-                                    ContentorBagInBoxRepository bibRepo) {
+                                    ContentorBagInBoxRepository bibRepo,
+            pt.acv.adega.fichas.ConsumivelRepository consumivelRepo) {
         this.service = service;
         this.talhaRepo = talhaRepo;
         this.depositoRepo = depositoRepo;
@@ -44,6 +46,7 @@ public class CorrecaoVolumeController {
         this.movRepo = movRepo;
         this.contentorRepo = contentorRepo;
         this.bibRepo = bibRepo;
+        this.consumivelRepo = consumivelRepo;
     }
 
     @GetMapping("/{tipo}/{id}")
@@ -75,6 +78,12 @@ public class CorrecaoVolumeController {
                     BigDecimal.valueOf(c.getUnidadesAtuais()),
                     c.getCapacidadeUnidades() > 0 ? BigDecimal.valueOf(c.getCapacidadeUnidades()) : null);
             model.addAttribute("vinho", c.getVinhoNome());
+        } else if (tipo == TipoAlvo.CONSUMIVEL) {
+            pt.acv.adega.fichas.Consumivel c = consumivelRepo.findById(id).orElse(null);
+            if (c == null) { ra.addFlashAttribute("erro", "Consumível não encontrado."); return "redirect:/fichas/consumiveis"; }
+            preencher(model, tipo, id, c.getTipo().getDescricao() + " " + c.getDescricao(), c.getCodigo(),
+                    BigDecimal.valueOf(c.getStock()), null);
+            model.addAttribute("unidade", c.getUnidade() != null && !c.getUnidade().isBlank() ? c.getUnidade() : "un");
         } else {
             return "redirect:/movimentos";
         }
@@ -95,6 +104,7 @@ public class CorrecaoVolumeController {
                 case DEPOSITO -> service.corrigirDeposito(id, volumeNovo, motivo);
                 case CONTENTOR_GARRAFAS -> service.corrigirContentor(id, volumeNovo, motivo);
                 case PALETE_BIB -> service.corrigirPalete(id, volumeNovo, motivo);
+                case CONSUMIVEL -> service.corrigirConsumivel(id, volumeNovo, motivo);
                 default -> throw new IllegalArgumentException("Esta ficha não tem correção de quantidade.");
             };
             ra.addFlashAttribute("sucesso", "Quantidade corrigida — " + feito + ". Ficou registado no histórico.");
@@ -115,11 +125,12 @@ public class CorrecaoVolumeController {
         model.addAttribute("capacidade", capacidade);
         model.addAttribute("excesso", capacidade != null && v.compareTo(capacidade) > 0 ? v.subtract(capacidade) : null);
         model.addAttribute("unidade", tipo.getUnidade());
-        model.addAttribute("inteiro", tipo == TipoAlvo.CONTENTOR_GARRAFAS || tipo == TipoAlvo.PALETE_BIB);
+        model.addAttribute("inteiro", tipo == TipoAlvo.CONTENTOR_GARRAFAS || tipo == TipoAlvo.PALETE_BIB || tipo == TipoAlvo.CONSUMIVEL);
         model.addAttribute("voltarUrl", switch (tipo) {
             case TALHA -> "/fichas/talhas/" + id;
             case CONTENTOR_GARRAFAS -> "/fichas/contentores";
             case PALETE_BIB -> "/fichas/bag-in-box";
+            case CONSUMIVEL -> "/fichas/consumiveis";
             default -> "/fichas/depositos";
         });
     }

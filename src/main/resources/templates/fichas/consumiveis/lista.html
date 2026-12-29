@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="pt">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="pt">
 <head th:replace="~{fragments/layout :: head('Consumíveis')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
@@ -62,6 +62,7 @@
                     </td>
                     <td class="text-end">
                         <a th:href="@{/movimentos/CONSUMIVEL/{id}(id=${c.id})}" class="btn btn-sm btn-outline-info" title="Histórico de movimentos"><i class="bi bi-clock-history"></i></a>
+                        <a sec:authorize="hasRole('ADMIN')" th:href="@{/movimentos/correcao/CONSUMIVEL/{id}(id=${c.id})}" class="btn btn-sm btn-outline-warning" title="Acerto de stock (administrador)"><i class="bi bi-sliders"></i></a>
                         <a th:href="@{/fichas/consumiveis/{id}/editar(id=${c.id})}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
                         <form th:action="@{/fichas/consumiveis/{id}/eliminar(id=${c.id})}" method="post" class="d-inline"
                               onsubmit="return confirm('Eliminar este consumível?');">

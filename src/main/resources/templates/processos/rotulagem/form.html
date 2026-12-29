@@ -60,9 +60,10 @@
 
             <div class="col-md-4">
                 <label class="form-label">Rótulos *</label>
-                <select class="form-select" th:field="*{rotulo}" required>
+                <select class="form-select cons-vinho" th:field="*{rotulo}" required>
                     <option th:value="${null}">—</option>
                     <option th:each="r : ${rotulos}" th:value="${r.id}" th:text="${r.etiquetaStock}"
+                            th:attr="data-vinho=${r.vinhoNome}"
                             th:style="${r.semStock} ? 'color:#b00020;font-weight:600;' : (${r.noMinimo} ? 'color:#8a6d3b;' : '')"></option>
                 </select>
             </div>
@@ -127,9 +128,9 @@
 
             <div class="col-md-4">
                 <label class="form-label">Etiquetas</label>
-                <select class="form-select" th:field="*{etiqueta}">
+                <select class="form-select cons-vinho" th:field="*{etiqueta}">
                     <option th:value="${null}">— (sem etiquetas)</option>
-                    <option th:each="e : ${etiquetas}" th:value="${e.id}"
+                    <option th:each="e : ${etiquetas}" th:value="${e.id}" th:attr="data-vinho=${e.vinhoNome}"
                             th:text="${e.etiquetaStock}"
                             th:style="${e.semStock} ? 'color:#b00020;font-weight:600;' : (${e.noMinimo} ? 'color:#8a6d3b;' : '')"></option>
                 </select>
@@ -166,8 +167,27 @@
         popularEngarrafados();
     }
 
+    /**
+     * Rotulos e etiquetas: so' os destinados ao vinho escolhido, mais os que nao
+     * tem vinho (genericos). Os de outros vinhos ficam escondidos.
+     */
+    function filtrarConsumiveis() {
+        const nome = document.getElementById('rot-nome').value;
+        document.querySelectorAll('select.cons-vinho').forEach(function (sel) {
+            Array.prototype.forEach.call(sel.options, function (o) {
+                const v = o.dataset.vinho || '';
+                const ok = !o.value || !v || !nome || v === nome || (o.dataset.original || '') === nome;
+                o.hidden = !ok;
+                o.disabled = !ok;
+            });
+            const atual = sel.options[sel.selectedIndex];
+            if (atual && atual.disabled) sel.value = '';
+        });
+    }
+
     /** Nome do vinho -> lotes engarrafados desse vinho, prontos a rotular. */
     function popularEngarrafados() {
+        filtrarConsumiveis();
         const local = document.getElementById('rot-local').value;
         const nome = document.getElementById('rot-nome').value;
         const sel = document.getElementById('rot-veg');
