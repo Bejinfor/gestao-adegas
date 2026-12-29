@@ -246,6 +246,25 @@ public class CertificacaoController {
                 .body(new ByteArrayResource(p.getCertificadoPdf()));
     }
 
+    /**
+     * Litros certificados: pode preencher-se a qualquer momento, mesmo com a
+     * certificacao fechada (para as que foram registadas antes deste campo).
+     */
+    @PostMapping("/{id}/litros")
+    public String guardarLitros(@PathVariable Long id, @RequestParam(required = false) java.math.BigDecimal litros,
+                                Authentication auth, RedirectAttributes ra) {
+        ProcessoCertificacao p = repo.findById(id).orElse(null);
+        if (p == null || !podeAceder(p, auth)) { ra.addFlashAttribute("erro", "Sem acesso a este processo."); return "redirect:/processos/certificacao"; }
+        if (litros != null && litros.signum() < 0) {
+            ra.addFlashAttribute("erro", "Os litros não podem ser negativos.");
+        } else {
+            p.setLitrosCertificados(litros);
+            repo.save(p);
+            ra.addFlashAttribute("sucesso", "Litros certificados guardados: " + (litros != null ? litros.toPlainString() + " L" : "—"));
+        }
+        return "redirect:/processos/certificacao/" + id;
+    }
+
     @PostMapping("/{id}/fechar")
     public String fechar(@PathVariable Long id, Authentication auth, RedirectAttributes ra) {
         ProcessoCertificacao p = repo.findById(id).orElse(null);

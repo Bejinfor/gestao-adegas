@@ -53,6 +53,17 @@
             <dt class="col-sm-3">Entidade</dt><dd class="col-sm-9" th:text="${cert.entidade ?: '—'}"></dd>
             <dt class="col-sm-3">Data do pedido</dt><dd class="col-sm-9" th:text="${cert.dataPedido != null ? #temporals.format(cert.dataPedido,'dd-MM-yyyy') : '—'}"></dd>
             <dt class="col-sm-3">Nº certificado</dt><dd class="col-sm-9" th:text="${cert.numeroCertificado ?: '—'}"></dd>
+            <dt class="col-sm-3">Litros certificados</dt>
+            <dd class="col-sm-9">
+                <form method="post" th:action="@{/processos/certificacao/{id}/litros(id=${cert.id})}" class="d-flex gap-2 align-items-center">
+                    <input type="number" step="0.01" min="0" name="litros" class="form-control form-control-sm" style="max-width:160px"
+                           th:value="${cert.litrosCertificados}" placeholder="litros">
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">Guardar litros</button>
+                    <span class="small text-muted" th:if="${cert.litrosCertificados != null}"
+                          th:text="'= ' + ${cert.garrafasCertificadas} + ' garrafas de 0,75 L'"></span>
+                </form>
+                <div class="form-text">Pode preencher-se mesmo com a certificação fechada.</div>
+            </dd>
             <dt class="col-sm-3">Resultado</dt>
             <dd class="col-sm-9">
                 <span class="badge"

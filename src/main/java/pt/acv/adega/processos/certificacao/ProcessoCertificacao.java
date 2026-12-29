@@ -85,6 +85,20 @@ public class ProcessoCertificacao extends Processo {
     @Column(length = 60)
     private String numeroCertificado;
 
+    /** Litros de vinho sujeitos a esta certificacao (pode preencher-se depois de fechada). */
+    @Column(name = "litros_certificados", precision = 12, scale = 2)
+    private java.math.BigDecimal litrosCertificados;
+
+    public java.math.BigDecimal getLitrosCertificados() { return litrosCertificados; }
+    public void setLitrosCertificados(java.math.BigDecimal litrosCertificados) { this.litrosCertificados = litrosCertificados; }
+
+    /** Garrafas de 0,75 L inteiras que os litros certificados dao. */
+    @Transient
+    public Integer getGarrafasCertificadas() {
+        return litrosCertificados == null ? null
+                : litrosCertificados.divide(new java.math.BigDecimal("0.75"), 0, java.math.RoundingMode.FLOOR).intValue();
+    }
+
     // ----- Engarrafado: de que contentor saem as garrafas para certificação -----
 
     /** Contentor de onde saem as garrafas para certificação (alvo ENGARRAFADO). */

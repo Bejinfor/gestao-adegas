@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt">
+<head th:replace="~{fragments/layout :: head('Certificações')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+        <div>
+            <h3 class="mb-1"><i class="bi bi-patch-check"></i> Certificações — controlo</h3>
+            <p class="text-muted mb-0">Por cada certificação aprovada: litros certificados e a quantas garrafas de 0,75 L
+                correspondem, os contentores com esse vinho e os rótulos e etiquetas disponíveis (incluindo os de outro nome
+                ligados a esse vinho, ex. white label). Rótulos e etiquetas contam 1 por garrafa.</p>
+        </div>
+        <button class="btn btn-outline-secondary btn-sm d-print-none" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button>
+    </div>
+
+    <div th:if="${linhas.isEmpty()}" class="alert alert-light border">Ainda não há certificações aprovadas.</div>
+
+    <div class="card shadow-sm mb-3" th:each="l : ${linhas}">
+        <div class="card-header bg-white d-flex justify-content-between flex-wrap gap-2">
+            <div>
+                <a th:href="@{/processos/certificacao/{id}(id=${l.cert.id})}" class="codigo" th:text="${l.cert.codigo}"></a>
+                <span class="badge bg-light text-dark border ms-1" th:text="${l.cert.alvo.descricao}"></span>
+                <strong class="ms-2" th:text="${#strings.listJoin(l.vinhos, ', ')}">Vinho</strong>
+            </div>
+            <div class="small text-muted">
+                <span th:if="${l.cert.dataFecho != null}" th:text="'Fechada ' + ${#temporals.format(l.cert.dataFecho, 'dd/MM/yyyy')}"></span>
+                <span th:if="${l.cert.validade != null}" th:text="' · válida até ' + ${#temporals.format(l.cert.validade, 'dd/MM/yyyy')}"></span>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="small text-muted">Litros certificados</div>
+                    <div class="fs-5 fw-semibold" th:text="${l.litros != null ? #numbers.formatDecimal(l.litros, 1, 2) + ' L' : '—'}"></div>
+                    <div class="small" th:if="${l.garrafas != null}" th:text="'= ' + ${l.garrafas} + ' garrafas de 0,75 L'"></div>
+                    <div class="small text-warning-emphasis" th:if="${l.litros == null}">
+                        Sem litros — preencha no <a th:href="@{/processos/certificacao/{id}(id=${l.cert.id})}">detalhe da certificação</a>.
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="small text-muted">Contentores com este vinho</div>
+                    <div th:each="c : ${l.contentores}" class="small">
+                        <span th:text="${c.nome}"></span> <span class="text-muted" th:text="'(' + ${c.codigo} + ')'"></span>:
+                        <strong th:text="${c.garrafas}"></strong>
+                        <span th:if="${c.desta}" class="badge bg-success-subtle text-success-emphasis">desta</span>
+                    </div>
+                    <div th:if="${l.contentores.isEmpty()}" class="small text-muted">—</div>
+                    <div class="small fw-semibold mt-1" th:unless="${l.contentores.isEmpty()}"
+                         th:text="'Total: ' + ${l.garrafasNosContentores} + ' garrafas'"></div>
+                </div>
+                <div class="col-md-3">
+                    <div class="small text-muted">Rótulos disponíveis</div>
+                    <div th:each="r : ${l.rotulos}" class="small">
+                        <span th:text="${r.descricao}"></span>: <strong th:text="${r.stock}"></strong>
+                        <span class="text-muted" th:if="${r.vinho != null and !#lists.contains(l.vinhos, r.vinho)}" th:text="'(' + ${r.vinho} + ')'"></span>
+                    </div>
+                    <div th:if="${l.rotulos.isEmpty()}" class="small text-muted">Nenhum rótulo para este vinho.</div>
+                    <div class="small mt-1" th:if="${l.rotulosDiferenca != null}">
+                        <span th:if="${l.rotulosDiferenca < 0}" class="badge bg-danger" th:text="'Faltam ' + ${-l.rotulosDiferenca}"></span>
+                        <span th:if="${l.rotulosDiferenca >= 0}" class="badge bg-success" th:text="'Sobram ' + ${l.rotulosDiferenca}"></span>
+                        <span class="text-muted" th:text="'(' + ${l.rotulosStock} + ' para ' + ${l.garrafas} + ')'"></span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="small text-muted">Etiquetas disponíveis</div>
+                    <div th:each="e : ${l.etiquetas}" class="small">
+                        <span th:text="${e.descricao}"></span>: <strong th:text="${e.stock}"></strong>
+                        <span class="text-muted" th:if="${e.vinho != null and !#lists.contains(l.vinhos, e.vinho)}" th:text="'(' + ${e.vinho} + ')'"></span>
+                    </div>
+                    <div th:if="${l.etiquetas.isEmpty()}" class="small text-muted">Nenhuma etiqueta para este vinho.</div>
+                    <div class="small mt-1" th:if="${l.etiquetasDiferenca != null}">
+                        <span th:if="${l.etiquetasDiferenca < 0}" class="badge bg-danger" th:text="'Faltam ' + ${-l.etiquetasDiferenca}"></span>
+                        <span th:if="${l.etiquetasDiferenca >= 0}" class="badge bg-success" th:text="'Sobram ' + ${l.etiquetasDiferenca}"></span>
+                        <span class="text-muted" th:text="'(' + ${l.etiquetasStock} + ' para ' + ${l.garrafas} + ')'"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>
