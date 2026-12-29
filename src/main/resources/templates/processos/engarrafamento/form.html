@@ -9,7 +9,7 @@
     <p class="text-muted">Fase 6. Escolha se embala em <strong>garrafas</strong> ou em <strong>bag-in-box</strong>, depois a adega e o vinho; aparecem os depósitos desse vinho a granel. Distribua as unidades pelos contentores. Ao <strong>fechar</strong>, dá baixa do vinho e dos consumíveis, cria a ficha de engarrafado e coloca-o nos contentores.</p>
 
     <div class="card shadow-sm"><div class="card-body">
-        <form th:action="@{/processos/engarrafamento}" th:object="${engarrafamento}" method="post" class="row g-3" onsubmit="construirDistribuicao()">
+        <form th:action="@{/processos/engarrafamento}" th:object="${engarrafamento}" method="post" class="row g-3" onsubmit="construirDistribuicao(); construirOrigens();">
             <input type="hidden" th:field="*{id}">
             <input type="hidden" th:field="*{codigo}">
             <input type="hidden" name="distribuicaoInput" id="eg-distrib">
@@ -58,8 +58,8 @@
             </div>
 
             <div class="col-md-6">
-                <label class="form-label">Depósito (vinho a granel) *</label>
-                <select class="form-select" th:field="*{vinhoGranel}" id="eg-granel"
+                <label class="form-label">Depósito principal (vinho a granel) *</label>
+                <select class="form-select" th:field="*{vinhoGranel}" id="eg-granel" onchange="outrasOrigens()"
                         th:attr="data-sel=${engarrafamento.vinhoGranel != null ? engarrafamento.vinhoGranel.id : ''}" required>
                     <option value="">— escolher adega e vinho —</option>
                     <option th:if="${engarrafamento.vinhoGranel != null}" th:value="${engarrafamento.vinhoGranel.id}"
@@ -67,8 +67,14 @@
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label">Litros a utilizar *</label>
+                <label class="form-label">Litros a utilizar (total) *</label>
                 <input type="number" step="0.01" min="0" class="form-control" th:field="*{litrosUtilizados}" required>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Outras talhas / depósitos de onde também sai vinho <span class="text-muted small">(opcional)</span></label>
+                <div class="border rounded p-2" id="eg-outras"><span class="text-muted small">Escolha o depósito principal.</span></div>
+                <div class="form-text">Os litros a utilizar são o total; o depósito principal dá o que faltar.</div>
+                <input type="hidden" name="origensInput" id="eg-origens">
             </div>
             <div class="col-md-3">
                 <label class="form-label">Lote</label>
@@ -193,6 +199,7 @@
             if (!ok && qtd && qtd.value) qtd.value = '';
         });
         if (typeof recalcTotal === 'function') recalcTotal();
+        outrasOrigens();
     }
 
     function ehBagInBox() {
@@ -247,6 +254,42 @@
             if (litros) litros.readOnly = false;
             ajuda.textContent = 'Preenchido a partir dos contentores (pode ajustar se não usar contentores).';
         }
+    }
+
+    // ---------- outras origens ----------
+    const origensGuardadas = (function () {
+        const csv = /*[[${engarrafamento.origensExtra}]]*/ '';
+        const out = {};
+        (csv || '').split(';').forEach(function (par) { const kv = par.split(':'); if (kv.length === 2) out[kv[0]] = kv[1]; });
+        return out;
+    })();
+
+    /** Outras talhas/depositos com o mesmo vinho no mesmo local (sem o principal). */
+    function outrasOrigens() {
+        const adega = document.getElementById('eg-adega').value;
+        const vinho = document.getElementById('eg-vinho').value;
+        const principal = document.getElementById('eg-granel').value;
+        const box = document.getElementById('eg-outras');
+        if (!principal) { box.innerHTML = '<span class="text-muted small">Escolha o depósito principal.</span>'; return; }
+        const lista = granelDisponivel.filter(function (m) {
+            return String(m.id) !== String(principal) && (!adega || m.localRef === adega) && (!vinho || m.vinho === vinho);
+        });
+        if (!lista.length) { box.innerHTML = '<span class="text-muted small">Não há outras talhas/depósitos com este vinho neste local.</span>'; return; }
+        box.innerHTML = lista.map(function (m) {
+            const v = origensGuardadas[String(m.id)] || '';
+            return '<div class="row g-2 align-items-center mb-1"><div class="col-8 small">' + m.label + '</div>'
+                + '<div class="col-4"><input type="number" step="0.01" min="0" class="form-control form-control-sm orig-qty" data-mid="'
+                + m.id + '" value="' + v + '" placeholder="litros"></div></div>';
+        }).join('');
+    }
+
+    function construirOrigens() {
+        const partes = [];
+        document.querySelectorAll('.orig-qty').forEach(function (i) {
+            const n = parseFloat(i.value);
+            if (!isNaN(n) && n > 0) partes.push(i.dataset.mid + ':' + n);
+        });
+        document.getElementById('eg-origens').value = partes.join(',');
     }
 
     function construirDistribuicao() {

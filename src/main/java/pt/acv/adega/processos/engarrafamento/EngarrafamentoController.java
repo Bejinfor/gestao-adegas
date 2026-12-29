@@ -108,6 +108,7 @@ public class EngarrafamentoController {
     @PostMapping
     public String guardar(@Valid @ModelAttribute("engarrafamento") ProcessoEngarrafamento eng, BindingResult result,
                           @RequestParam(value = "distribuicaoInput", required = false) String distribuicaoInput,
+                          @RequestParam(value = "origensInput", required = false) String origensInput,
                           Authentication auth, Model model, RedirectAttributes ra) {
         if (result.hasErrors()) {
             preencherOpcoes(model);
@@ -115,6 +116,7 @@ public class EngarrafamentoController {
         }
         // Distribuicao das garrafas por contentor (opcional): "id:qtd,id:qtd".
         aplicarDistribuicao(eng, distribuicaoInput);
+        aplicarOrigens(eng, origensInput);
 
         if (eng.getId() == null) {
             eng.setCodigo(codigoService.proximoCodigo(ProcessoEngarrafamento.PREFIXO));
@@ -128,6 +130,10 @@ public class EngarrafamentoController {
             eng.setCriadoPor(existente.getCriadoPor());
             eng.setEstado(existente.getEstado());
             eng.setDataFecho(existente.getDataFecho());
+            if (origensInput == null) {
+                eng.setOrigensExtra(existente.getOrigensExtra());
+                eng.setOrigensExtraDescricao(existente.getOrigensExtraDescricao());
+            }
             // Mantem a distribuicao anterior se nada foi submetido agora.
             if (distribuicaoInput == null || distribuicaoInput.isBlank()) {
                 eng.setDistribuicaoContentores(existente.getDistribuicaoContentores());
@@ -140,6 +146,29 @@ public class EngarrafamentoController {
         repo.save(eng);
         ra.addFlashAttribute("sucesso", "Engarrafamento guardado: " + eng.getCodigo());
         return "redirect:/processos/engarrafamento/" + eng.getId();
+    }
+
+    /** Outras origens "mostoId:litros,..." (sem o depósito principal). */
+    private void aplicarOrigens(ProcessoEngarrafamento eng, String origensInput) {
+        if (origensInput == null) return;
+        Long principal = eng.getVinhoGranel() != null ? eng.getVinhoGranel().getId() : null;
+        StringJoiner csv = new StringJoiner(";");
+        StringJoiner desc = new StringJoiner("; ");
+        for (String par : origensInput.split(",")) {
+            String[] kv = par.split(":");
+            if (kv.length != 2) continue;
+            try {
+                Long mid = Long.valueOf(kv[0].trim());
+                java.math.BigDecimal l = new java.math.BigDecimal(kv[1].trim());
+                if (l.signum() <= 0 || mid.equals(principal)) continue;
+                Mosto m = mostoRepo.findById(mid).orElse(null);
+                if (m == null) continue;
+                csv.add(mid + ":" + l.toPlainString());
+                desc.add(m.getCodigo() + " · " + m.getLocalizacao() + " (" + l.stripTrailingZeros().toPlainString() + " L)");
+            } catch (Exception ignored) { }
+        }
+        eng.setOrigensExtra(csv.length() > 0 ? csv.toString() : null);
+        eng.setOrigensExtraDescricao(desc.length() > 0 ? desc.toString() : null);
     }
 
     /** Interpreta a distribuicao "id:qtd,id:qtd", define o total de unidades e a descricao. */

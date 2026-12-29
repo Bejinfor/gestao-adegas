@@ -46,6 +46,9 @@
                 <dl class="row mb-0">
                     <dt class="col-sm-4">Nome do vinho</dt><dd class="col-sm-8" th:text="${engarrafamento.nomeVinho ?: '—'}"></dd>
                     <dt class="col-sm-4">Vinho a granel</dt><dd class="col-sm-8" th:text="${engarrafamento.vinhoGranel != null ? engarrafamento.vinhoGranel.codigo : '—'}"></dd>
+                    <th:block th:if="${engarrafamento.origensExtraDescricao != null}">
+                        <dt class="col-sm-4">Outras origens</dt><dd class="col-sm-8" th:text="${engarrafamento.origensExtraDescricao}"></dd>
+                    </th:block>
                     <dt class="col-sm-4">Litros utilizados</dt><dd class="col-sm-8"><span th:text="${engarrafamento.litrosUtilizados}"></span> L</dd>
                     <dt class="col-sm-4">Embalagem</dt><dd class="col-sm-8">
                         <span th:text="${engarrafamento.tipoEmbalagem.descricao}"></span>

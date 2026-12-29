@@ -64,6 +64,23 @@ public class ProcessoEngarrafamento extends Processo {
     @Column(length = 60)
     private String lote;
 
+    /**
+     * Outras talhas/depositos de onde tambem sai vinho, alem do principal
+     * (vinhoGranel): "mostoId:litros;mostoId:litros". O principal da' o resto
+     * dos litros a utilizar.
+     */
+    @Column(name = "origens_extra", length = 1000)
+    private String origensExtra;
+
+    /** Descricao legivel das outras origens. */
+    @Column(name = "origens_extra_descricao", length = 1000)
+    private String origensExtraDescricao;
+
+    public String getOrigensExtra() { return origensExtra; }
+    public void setOrigensExtra(String origensExtra) { this.origensExtra = origensExtra; }
+    public String getOrigensExtraDescricao() { return origensExtraDescricao; }
+    public void setOrigensExtraDescricao(String origensExtraDescricao) { this.origensExtraDescricao = origensExtraDescricao; }
+
     /** Distribuicao das garrafas por contentor: "contentorId:qtd;contentorId:qtd". */
     @Column(length = 1000)
     private String distribuicaoContentores;

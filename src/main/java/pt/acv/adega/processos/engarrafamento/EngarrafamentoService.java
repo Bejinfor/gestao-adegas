@@ -84,10 +84,26 @@ public class EngarrafamentoService {
         }
         BigDecimal litros = p.getLitrosUtilizados();
         if (litros == null || litros.signum() <= 0) throw new EngarrafamentoException("Indique os litros de vinho a utilizar (> 0).");
-        if (v(vinho.getLitros()).compareTo(litros) < 0) {
+        // Outras talhas/depositos de origem: o principal da' o que faltar.
+        Map<Mosto, BigDecimal> outras = outrasOrigens(p);
+        BigDecimal dasOutras = outras.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal doPrincipal = litros.subtract(dasOutras);
+        if (doPrincipal.signum() < 0) {
+            throw new EngarrafamentoException(String.format(
+                    "As outras origens somam %s L, mais do que os %s L a utilizar.", dasOutras.toPlainString(), litros.toPlainString()));
+        }
+        if (v(vinho.getLitros()).compareTo(doPrincipal) < 0) {
             throw new EngarrafamentoException(String.format(
                     "Vinho a granel %s só tem %s L — não chega para %s L.",
-                    vinho.getCodigo(), v(vinho.getLitros()).toPlainString(), litros.toPlainString()));
+                    vinho.getCodigo(), v(vinho.getLitros()).toPlainString(), doPrincipal.toPlainString()));
+        }
+        for (Map.Entry<Mosto, BigDecimal> o : outras.entrySet()) {
+            Mosto m = o.getKey();
+            if (m.getEstado() != EstadoMosto.VINHO_GRANEL) throw new EngarrafamentoException(m.getCodigo() + " não é vinho pronto a granel.");
+            if (v(m.getLitros()).compareTo(o.getValue()) < 0) {
+                throw new EngarrafamentoException(String.format("%s (%s) só tem %s L — não chega para %s L.",
+                        m.getCodigo(), m.getLocalizacao(), v(m.getLitros()).toPlainString(), o.getValue().toPlainString()));
+            }
         }
 
         Consumivel garrafa = consumivelRepo.findById(p.getGarrafa().getId())
@@ -100,13 +116,22 @@ public class EngarrafamentoService {
             exigirStock(rolha, p.getNumeroRolhas());
         }
 
-        // Baixas
-        vinho.setLitros(v(vinho.getLitros()).subtract(litros));
-        mostoRepo.save(vinho);
+        // Baixas: o principal e cada uma das outras origens.
         String proc = "Engarrafamento " + p.getCodigo();
-        // liberta volume da talha/deposito
-        ajustarRecipiente(vinho, litros.negate(), proc,
-                (bib ? "Vinho usado no enchimento de bag-in-box" : "Vinho usado no engarrafamento"));
+        String usado = bib ? "Vinho usado no enchimento de bag-in-box" : "Vinho usado no engarrafamento";
+        if (doPrincipal.signum() > 0) {
+            vinho.setLitros(v(vinho.getLitros()).subtract(doPrincipal));
+            mostoRepo.save(vinho);
+            ajustarRecipiente(vinho, doPrincipal.negate(), proc, usado);
+        }
+        for (Map.Entry<Mosto, BigDecimal> o : outras.entrySet()) {
+            Mosto m = o.getKey();
+            m.setLitros(v(m.getLitros()).subtract(o.getValue()));
+            mostoRepo.save(m);
+            ajustarRecipiente(m, o.getValue().negate(), proc, usado);
+        }
+        // A certificacao so' passa para as garrafas se todas as origens estiverem certificadas.
+        boolean todasCertificadas = vinho.isCertificado() && outras.keySet().stream().allMatch(Mosto::isCertificado);
         garrafa.setStock(garrafa.getStock() - p.getNumeroGarrafas());
         consumivelRepo.save(garrafa);
         movimentos.consumivel(garrafa, -p.getNumeroGarrafas(), proc,
@@ -133,8 +158,8 @@ public class EngarrafamentoService {
         veg.setOrigemEngarrafamentoId(p.getId());
         veg.setDataProducao(LocalDateTime.now());
         // O vinho a granel certificado continua certificado depois de engarrafado.
-        veg.setCertificado(vinho.isCertificado());
-        veg.setValidadeCertificacao(vinho.isCertificado() ? vinho.getValidadeCertificacao() : null);
+        veg.setCertificado(todasCertificadas);
+        veg.setValidadeCertificacao(todasCertificadas ? vinho.getValidadeCertificacao() : null);
         engarrafadoRepo.save(veg);
 
         // Colocar as garrafas nos contentores indicados (se houver distribuicao).
@@ -178,7 +203,7 @@ public class EngarrafamentoService {
                 bibRepo.save(c);
                 movimentos.palete(c, e.getValue(), "Engarrafamento " + p.getCodigo(),
                         "Bag-in-box cheias arrumadas na palete", veg.getNome());
-                certContentor.transferirDoGranel(vinho, c, "Engarrafamento " + p.getCodigo());
+                if (todasCertificadas) certContentor.transferirDoGranel(vinho, c, "Engarrafamento " + p.getCodigo());
             } else {
                 ContentorGarrafas c = contentorRepo.findById(e.getKey()).orElse(null);
                 if (c == null) continue;
@@ -189,7 +214,7 @@ public class EngarrafamentoService {
                 contentorRepo.save(c);
                 movimentos.contentor(c, e.getValue(), "Engarrafamento " + p.getCodigo(),
                         "Garrafas cheias arrumadas no contentor", veg.getNome());
-                certContentor.transferirDoGranel(vinho, c, "Engarrafamento " + p.getCodigo());
+                if (todasCertificadas) certContentor.transferirDoGranel(vinho, c, "Engarrafamento " + p.getCodigo());
             }
         }
 
@@ -242,6 +267,15 @@ public class EngarrafamentoService {
 
         // Repor vinho a granel e volume do recipiente
         BigDecimal litros = v(p.getLitrosUtilizados());
+        Map<Mosto, BigDecimal> outras = outrasOrigens(p);
+        for (Map.Entry<Mosto, BigDecimal> o : outras.entrySet()) {
+            Mosto m = o.getKey();
+            m.setLitros(v(m.getLitros()).add(o.getValue()));
+            mostoRepo.save(m);
+            ajustarRecipiente(m, o.getValue(), "Engarrafamento " + p.getCodigo(), "Engarrafamento reaberto — vinho devolvido");
+            litros = litros.subtract(o.getValue());
+        }
+        if (litros.signum() < 0) litros = BigDecimal.ZERO;
         if (p.getVinhoGranel() != null) {
             Mosto vinho = mostoRepo.findById(p.getVinhoGranel().getId()).orElse(null);
             if (vinho != null) {
@@ -272,6 +306,22 @@ public class EngarrafamentoService {
         p.setEstado(EstadoProcesso.ABERTO);
         p.setDataFecho(null);
         repo.save(p);
+    }
+
+    /** Outras origens do engarrafamento (mosto -> litros), alem do principal. */
+    private Map<Mosto, BigDecimal> outrasOrigens(ProcessoEngarrafamento p) {
+        Map<Mosto, BigDecimal> out = new java.util.LinkedHashMap<>();
+        if (p.getOrigensExtra() == null || p.getOrigensExtra().isBlank()) return out;
+        for (String par : p.getOrigensExtra().split(";")) {
+            String[] kv = par.split(":");
+            if (kv.length != 2) continue;
+            try {
+                Mosto m = mostoRepo.findById(Long.valueOf(kv[0].trim())).orElse(null);
+                BigDecimal l = new BigDecimal(kv[1].trim());
+                if (m != null && l.signum() > 0) out.put(m, l);
+            } catch (Exception ignored) { }
+        }
+        return out;
     }
 
     /** Soma 'delta' litros ao recipiente (talha/deposito) onde o vinho esta. */
