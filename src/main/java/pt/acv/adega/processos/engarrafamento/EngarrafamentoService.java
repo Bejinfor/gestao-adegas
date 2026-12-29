@@ -33,12 +33,14 @@ public class EngarrafamentoService {
     private final ContentorBagInBoxRepository bibRepo;
     private final CodigoService codigoService;
     private final MovimentoStockService movimentos;
+    private final pt.acv.adega.fichas.CertificacaoContentorService certContentor;
 
     public EngarrafamentoService(ProcessoEngarrafamentoRepository repo, MostoRepository mostoRepo,
                                  ConsumivelRepository consumivelRepo, TalhaRepository talhaRepo,
                                  DepositoRepository depositoRepo, VinhoEngarrafadoRepository engarrafadoRepo,
                                  ContentorGarrafasRepository contentorRepo, ContentorBagInBoxRepository bibRepo,
-                                 CodigoService codigoService, MovimentoStockService movimentos) {
+                                 CodigoService codigoService, MovimentoStockService movimentos,
+            pt.acv.adega.fichas.CertificacaoContentorService certContentor) {
         this.movimentos = movimentos;
         this.repo = repo;
         this.mostoRepo = mostoRepo;
@@ -49,6 +51,7 @@ public class EngarrafamentoService {
         this.contentorRepo = contentorRepo;
         this.bibRepo = bibRepo;
         this.codigoService = codigoService;
+        this.certContentor = certContentor;
     }
 
     @Transactional
@@ -129,6 +132,9 @@ public class EngarrafamentoService {
         veg.setOrigemDescricao("Engarrafamento " + p.getCodigo() + " · Vinho a granel " + vinho.getCodigo());
         veg.setOrigemEngarrafamentoId(p.getId());
         veg.setDataProducao(LocalDateTime.now());
+        // O vinho a granel certificado continua certificado depois de engarrafado.
+        veg.setCertificado(vinho.isCertificado());
+        veg.setValidadeCertificacao(vinho.isCertificado() ? vinho.getValidadeCertificacao() : null);
         engarrafadoRepo.save(veg);
 
         // Colocar as garrafas nos contentores indicados (se houver distribuicao).
@@ -172,6 +178,7 @@ public class EngarrafamentoService {
                 bibRepo.save(c);
                 movimentos.palete(c, e.getValue(), "Engarrafamento " + p.getCodigo(),
                         "Bag-in-box cheias arrumadas na palete", veg.getNome());
+                certContentor.transferirDoGranel(vinho, c, "Engarrafamento " + p.getCodigo());
             } else {
                 ContentorGarrafas c = contentorRepo.findById(e.getKey()).orElse(null);
                 if (c == null) continue;
@@ -182,6 +189,7 @@ public class EngarrafamentoService {
                 contentorRepo.save(c);
                 movimentos.contentor(c, e.getValue(), "Engarrafamento " + p.getCodigo(),
                         "Garrafas cheias arrumadas no contentor", veg.getNome());
+                certContentor.transferirDoGranel(vinho, c, "Engarrafamento " + p.getCodigo());
             }
         }
 
@@ -211,6 +219,7 @@ public class EngarrafamentoService {
                 bibRepo.save(c);
                 movimentos.palete(c, -e.getValue(), "Engarrafamento " + p.getCodigo(),
                         "Engarrafamento reaberto — unidades retiradas", p.getNomeVinho());
+                certContentor.retirarSeVazio(c, "Engarrafamento " + p.getCodigo());
             } else {
                 ContentorGarrafas c = contentorRepo.findById(e.getKey()).orElse(null);
                 if (c == null) continue;
@@ -224,6 +233,7 @@ public class EngarrafamentoService {
                 contentorRepo.save(c);
                 movimentos.contentor(c, -e.getValue(), "Engarrafamento " + p.getCodigo(),
                         "Engarrafamento reaberto — garrafas retiradas", vinhoNome);
+                certContentor.retirarSeVazio(c, "Engarrafamento " + p.getCodigo());
             }
         }
 

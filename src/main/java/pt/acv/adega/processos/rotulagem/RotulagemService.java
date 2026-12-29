@@ -36,13 +36,15 @@ public class RotulagemService {
     private final pt.acv.adega.fichas.AdegaRepository adegaRepo;
     private final pt.acv.adega.fichas.ArmazemRepository armazemRepo;
     private final MovimentoStockService movimentos;
+    private final pt.acv.adega.fichas.CertificacaoContentorService certContentor;
 
     public RotulagemService(ProcessoRotulagemRepository repo, ConsumivelRepository consumivelRepo,
                             VinhoEngarrafadoRepository engarrafadoRepo, ContentorGarrafasRepository contentorRepo,
                             ContentorBagInBoxRepository bibRepo, StockRotuladoRepository stockRepo,
                             pt.acv.adega.fichas.AdegaRepository adegaRepo,
                             pt.acv.adega.fichas.ArmazemRepository armazemRepo,
-                            MovimentoStockService movimentos) {
+                            MovimentoStockService movimentos,
+            pt.acv.adega.fichas.CertificacaoContentorService certContentor) {
         this.movimentos = movimentos;
         this.repo = repo;
         this.consumivelRepo = consumivelRepo;
@@ -52,6 +54,7 @@ public class RotulagemService {
         this.stockRepo = stockRepo;
         this.adegaRepo = adegaRepo;
         this.armazemRepo = armazemRepo;
+        this.certContentor = certContentor;
     }
 
     @Transactional
@@ -204,6 +207,7 @@ public class RotulagemService {
                 c.setRotulado(false);
             }
             contentorRepo.save(c);
+            certContentor.retirarSeVazio(c, "Rotulagem " + p.getCodigo());
             movimentos.contentor(c, -tira, "Rotulagem " + p.getCodigo(),
                     "Garrafas retiradas para rotular e encaixotar", veg.getNome());
             csv.add(c.getId() + ":" + tira);

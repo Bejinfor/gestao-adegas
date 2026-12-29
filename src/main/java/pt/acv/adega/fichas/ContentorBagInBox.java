@@ -152,6 +152,14 @@ public class ContentorBagInBox extends BaseEntity {
         return tipoBag.getLitrosPorUnidade().multiply(BigDecimal.valueOf(capacidadeUnidades));
     }
 
+    /** Desde quando tem esta certificacao (fecho da certificacao ou transferencia do vinho). */
+    @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+    @Column(name = "certificacao_desde")
+    private java.time.LocalDate certificacaoDesde;
+
+    public java.time.LocalDate getCertificacaoDesde() { return certificacaoDesde; }
+    public void setCertificacaoDesde(java.time.LocalDate certificacaoDesde) { this.certificacaoDesde = certificacaoDesde; }
+
     public boolean isCertificado() { return certificado; }
     public void setCertificado(boolean certificado) { this.certificado = certificado; }
 

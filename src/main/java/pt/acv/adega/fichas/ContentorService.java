@@ -20,12 +20,15 @@ public class ContentorService {
     private final ContentorGarrafasRepository garrafasRepo;
     private final ContentorBagInBoxRepository bibRepo;
     private final MovimentoStockService movimentos;
+    private final pt.acv.adega.fichas.CertificacaoContentorService certContentor;
 
     public ContentorService(ContentorGarrafasRepository garrafasRepo, ContentorBagInBoxRepository bibRepo,
-                            MovimentoStockService movimentos) {
+                            MovimentoStockService movimentos,
+            pt.acv.adega.fichas.CertificacaoContentorService certContentor) {
         this.garrafasRepo = garrafasRepo;
         this.bibRepo = bibRepo;
         this.movimentos = movimentos;
+        this.certContentor = certContentor;
     }
 
     /** Um contentor visto de fora, sem interessar de que tipo e'. */
@@ -85,12 +88,14 @@ public class ContentorService {
             c.setUnidadesAtuais(Math.max(0, c.getUnidadesAtuais() + delta));
             if (c.getUnidadesAtuais() == 0) { c.setVinhoEmbaladoId(null); c.setVinhoNome(null); c.setRotulado(false); }
             bibRepo.save(c);
+            certContentor.retirarSeVazio(c, "Saída de unidades");
         } else {
             ContentorGarrafas c = garrafasRepo.findById(id).orElse(null);
             if (c == null) return;
             c.setGarrafasAtuais(Math.max(0, c.getGarrafasAtuais() + delta));
             if (c.getGarrafasAtuais() == 0) { c.setVinhoEngarrafadoId(null); c.setVinhoNome(null); c.setRotulado(false); }
             garrafasRepo.save(c);
+            certContentor.retirarSeVazio(c, "Saída de garrafas");
         }
     }
 
@@ -113,6 +118,8 @@ public class ContentorService {
             if (o.getUnidadesAtuais() == 0) { o.setVinhoEmbaladoId(null); o.setVinhoNome(null); o.setRotulado(false); }
             bibRepo.save(o);
             bibRepo.save(d);
+            certContentor.copiar(o, d, "Transferência de contentor");
+            certContentor.retirarSeVazio(o, "Transferência de contentor");
         } else {
             ContentorGarrafas o = garrafasRepo.findById(origemId).orElse(null);
             ContentorGarrafas d = garrafasRepo.findById(destinoId).orElse(null);
@@ -128,6 +135,8 @@ public class ContentorService {
             if (o.getGarrafasAtuais() == 0) { o.setVinhoEngarrafadoId(null); o.setVinhoNome(null); o.setRotulado(false); }
             garrafasRepo.save(o);
             garrafasRepo.save(d);
+            certContentor.copiar(o, d, "Transferência de contentor");
+            certContentor.retirarSeVazio(o, "Transferência de contentor");
         }
     }
 

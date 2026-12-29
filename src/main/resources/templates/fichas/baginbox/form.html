@@ -89,7 +89,9 @@
             <div class="col-12">
                 <div th:if="${contentor.certificadoPeloProcesso}" class="alert alert-success py-2 mb-2 small">
                     <i class="bi bi-patch-check-fill"></i>
-                    Certificado pelo processo <strong th:text="${contentor.certificacaoCodigo}"></strong>.
+                    Certificado pelo processo <strong th:text="${contentor.certificacaoCodigo}"></strong><span
+                        th:if="${contentor.certificacaoDesde != null}"
+                        th:text="' desde ' + ${#temporals.format(contentor.certificacaoDesde, 'dd/MM/yyyy')}"></span>.
                     Para alterar, use a Certificação — o que escrever aqui é substituído na próxima certificação.
                 </div>
                 <span class="text-muted small" th:unless="${contentor.certificadoPeloProcesso}">

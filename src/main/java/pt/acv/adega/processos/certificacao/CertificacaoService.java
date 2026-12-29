@@ -245,6 +245,7 @@ public class CertificacaoService implements org.springframework.boot.CommandLine
                 aplicar(aprovado, aprovado ? p : null,
                         c::setCertificado, c::setValidadeCertificacao, c::setCertificacaoCodigo,
                         c::setCertificadoPdf, c::setCertificadoPdfNome, c::setCertificadoPdfTipo);
+                c.setCertificacaoDesde(aprovado ? java.time.LocalDate.now() : null);
                 bibRepo.save(c);
             });
         } else {
@@ -252,6 +253,7 @@ public class CertificacaoService implements org.springframework.boot.CommandLine
                 aplicar(aprovado, aprovado ? p : null,
                         c::setCertificado, c::setValidadeCertificacao, c::setCertificacaoCodigo,
                         c::setCertificadoPdf, c::setCertificadoPdfNome, c::setCertificadoPdfTipo);
+                c.setCertificacaoDesde(aprovado ? java.time.LocalDate.now() : null);
                 contentorRepo.save(c);
             });
         }
@@ -278,6 +280,7 @@ public class CertificacaoService implements org.springframework.boot.CommandLine
                 aplicar(aprovado, aprovado ? p : null,
                         c::setCertificado, c::setValidadeCertificacao, c::setCertificacaoCodigo,
                         c::setCertificadoPdf, c::setCertificadoPdfNome, c::setCertificadoPdfTipo);
+                c.setCertificacaoDesde(aprovado ? java.time.LocalDate.now() : null);
                 bibRepo.save(c);
             });
         } else {
@@ -286,6 +289,7 @@ public class CertificacaoService implements org.springframework.boot.CommandLine
                 aplicar(aprovado, aprovado ? p : null,
                         c::setCertificado, c::setValidadeCertificacao, c::setCertificacaoCodigo,
                         c::setCertificadoPdf, c::setCertificadoPdfNome, c::setCertificadoPdfTipo);
+                c.setCertificacaoDesde(aprovado ? java.time.LocalDate.now() : null);
                 contentorRepo.save(c);
             });
         }

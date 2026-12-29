@@ -20,12 +20,14 @@ public class ContentorGarrafasController {
     private final pt.acv.adega.movimentos.EtiquetaService etiquetas;
     private final FiltroVinhoService filtroVinho;
     private final FormatoGarrafaRepository formatoRepo;
+    private final pt.acv.adega.fichas.CertificacaoContentorService certContentor;
 
     public ContentorGarrafasController(ContentorGarrafasRepository repo, ArmazemRepository armazemRepo,
                                        AdegaRepository adegaRepo, CodigoService codigoService,
                                        pt.acv.adega.produtos.FichaVinhoContentorService fichaVinho,
                                        pt.acv.adega.movimentos.EtiquetaService etiquetas,
-                                       FiltroVinhoService filtroVinho, FormatoGarrafaRepository formatoRepo) {
+                                       FiltroVinhoService filtroVinho, FormatoGarrafaRepository formatoRepo,
+            pt.acv.adega.fichas.CertificacaoContentorService certContentor) {
         this.repo = repo;
         this.armazemRepo = armazemRepo;
         this.adegaRepo = adegaRepo;
@@ -34,6 +36,7 @@ public class ContentorGarrafasController {
         this.etiquetas = etiquetas;
         this.filtroVinho = filtroVinho;
         this.formatoRepo = formatoRepo;
+        this.certContentor = certContentor;
     }
 
     /** Etiqueta 9 x 7 cm do contentor, com o historico do ano civil. */
@@ -161,6 +164,7 @@ public class ContentorGarrafasController {
             c.setCertificacaoCodigo(null);
         }
         repo.save(c);
+        certContentor.retirarSeVazio(c, "Ficha do contentor");
         String ficha = fichaVinho.garantir(c);
         ra.addFlashAttribute("sucesso", "Contentor guardado: " + c.getCodigo()
                 + (ficha != null ? " · vinho engarrafado registado: " + ficha : ""));

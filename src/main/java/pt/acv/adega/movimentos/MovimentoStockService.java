@@ -70,6 +70,19 @@ public class MovimentoStockService {
 
     // ----- produto acabado -----
 
+    /** Nota sem quantidade no historico do contentor (ex.: certificacao transferida/retirada). */
+    public void notaContentor(ContentorGarrafas c, String origem, String descricao) {
+        if (c == null) return;
+        registar(TipoAlvo.CONTENTOR_GARRAFAS, c.getId(), c.getNome(), c.getLocalizacao(), BigDecimal.ZERO, "garrafas",
+                BigDecimal.valueOf(c.getGarrafasAtuais()), origem, descricao, c.getVinhoNome());
+    }
+
+    public void notaPalete(ContentorBagInBox c, String origem, String descricao) {
+        if (c == null) return;
+        registar(TipoAlvo.PALETE_BIB, c.getId(), c.getNome(), c.getLocalizacao(), BigDecimal.ZERO, "unidades",
+                BigDecimal.valueOf(c.getUnidadesAtuais()), origem, descricao, c.getVinhoNome());
+    }
+
     public void contentor(ContentorGarrafas c, int garrafas, String origem, String descricao, String vinho) {
         if (c == null || garrafas == 0) return;
         registar(TipoAlvo.CONTENTOR_GARRAFAS, c.getId(), c.getNome(), c.getLocalizacao(),

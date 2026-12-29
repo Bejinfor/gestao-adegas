@@ -7,5 +7,6 @@ import java.util.List;
 public interface ProcessoCertificacaoRepository extends JpaRepository<ProcessoCertificacao, Long> {
     long countByEstado(EstadoProcesso estado);
     List<ProcessoCertificacao> findAllByOrderByDataCriacaoDesc();
+    java.util.Optional<ProcessoCertificacao> findFirstByCodigo(String codigo);
     List<ProcessoCertificacao> findByCriadoPorOrderByDataCriacaoDesc(String criadoPor);
 }

@@ -23,12 +23,14 @@ public class ContentorBagInBoxController {
     private final pt.acv.adega.produtos.FichaVinhoContentorService fichaVinho;
     private final pt.acv.adega.movimentos.EtiquetaService etiquetas;
     private final FiltroVinhoService filtroVinho;
+    private final pt.acv.adega.fichas.CertificacaoContentorService certContentor;
 
     public ContentorBagInBoxController(ContentorBagInBoxRepository repo, ArmazemRepository armazemRepo,
                                        AdegaRepository adegaRepo, CodigoService codigoService,
                                        pt.acv.adega.produtos.FichaVinhoContentorService fichaVinho,
                                        pt.acv.adega.movimentos.EtiquetaService etiquetas,
-                                       FiltroVinhoService filtroVinho) {
+                                       FiltroVinhoService filtroVinho,
+            pt.acv.adega.fichas.CertificacaoContentorService certContentor) {
         this.repo = repo;
         this.armazemRepo = armazemRepo;
         this.adegaRepo = adegaRepo;
@@ -36,6 +38,7 @@ public class ContentorBagInBoxController {
         this.fichaVinho = fichaVinho;
         this.etiquetas = etiquetas;
         this.filtroVinho = filtroVinho;
+        this.certContentor = certContentor;
     }
 
     /** Etiqueta 9 x 7 cm da palete, com o historico do ano civil. */
@@ -163,6 +166,7 @@ public class ContentorBagInBoxController {
             c.setCertificacaoCodigo(null);
         }
         repo.save(c);
+        certContentor.retirarSeVazio(c, "Ficha do contentor");
         String ficha = fichaVinho.garantir(c);
         ra.addFlashAttribute("sucesso", "Contentor bag-in-box guardado: " + c.getCodigo()
                 + (ficha != null ? " · vinho engarrafado registado: " + ficha : ""));

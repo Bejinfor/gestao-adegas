@@ -37,16 +37,19 @@ public class CorrecaoVolumeService {
     private final ContentorGarrafasRepository contentorRepo;
     private final ContentorBagInBoxRepository bibRepo;
     private final MovimentoStockService movimentos;
+    private final pt.acv.adega.fichas.CertificacaoContentorService certContentor;
 
     public CorrecaoVolumeService(TalhaRepository talhaRepo, DepositoRepository depositoRepo,
                                  MostoRepository mostoRepo, ContentorGarrafasRepository contentorRepo,
-                                 ContentorBagInBoxRepository bibRepo, MovimentoStockService movimentos) {
+                                 ContentorBagInBoxRepository bibRepo, MovimentoStockService movimentos,
+            pt.acv.adega.fichas.CertificacaoContentorService certContentor) {
         this.talhaRepo = talhaRepo;
         this.depositoRepo = depositoRepo;
         this.mostoRepo = mostoRepo;
         this.contentorRepo = contentorRepo;
         this.bibRepo = bibRepo;
         this.movimentos = movimentos;
+        this.certContentor = certContentor;
     }
 
     /** Devolve o texto do que foi feito, para a mensagem de sucesso. */
@@ -87,6 +90,7 @@ public class CorrecaoVolumeService {
         validar(BigDecimal.valueOf(anterior), BigDecimal.valueOf(n), motivo);
         c.setGarrafasAtuais(n);
         contentorRepo.save(c);
+        certContentor.retirarSeVazio(c, ORIGEM);
         String descricao = descricao(BigDecimal.valueOf(anterior), BigDecimal.valueOf(n),
                 c.getCapacidadeGarrafas() > 0 ? BigDecimal.valueOf(c.getCapacidadeGarrafas()) : null,
                 "garrafas", motivo, "");
@@ -103,6 +107,7 @@ public class CorrecaoVolumeService {
         validar(BigDecimal.valueOf(anterior), BigDecimal.valueOf(n), motivo);
         c.setUnidadesAtuais(n);
         bibRepo.save(c);
+        certContentor.retirarSeVazio(c, ORIGEM);
         String descricao = descricao(BigDecimal.valueOf(anterior), BigDecimal.valueOf(n),
                 c.getCapacidadeUnidades() > 0 ? BigDecimal.valueOf(c.getCapacidadeUnidades()) : null,
                 "unidades", motivo, "");
