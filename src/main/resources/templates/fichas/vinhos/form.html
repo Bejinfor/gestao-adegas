@@ -42,6 +42,33 @@
                        placeholder="Ex.: 2024" oninput="previsao()">
                 <div class="text-danger small" th:if="${#fields.hasErrors('ano')}" th:errors="*{ano}"></div>
             </div>
+            <div class="col-12 grupo-classificacao">
+                <label class="form-label">Classificação — como este nome de vinho é usado</label>
+                <div class="d-flex flex-wrap gap-3">
+                    <div class="form-check">
+                        <input class="form-check-input cl" type="checkbox" th:field="*{usoProducao}" data-cl="PRODUCAO" onchange="regras(this)">
+                        <label class="form-check-label" th:for="${#ids.prev('usoProducao')}">a) Para produção</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input cl" type="checkbox" th:field="*{usoCertificacao}" data-cl="CERTIFICACAO" onchange="regras(this)">
+                        <label class="form-check-label" th:for="${#ids.prev('usoCertificacao')}">b) Para certificação</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input cl" type="checkbox" th:field="*{usoComercializacao}" data-cl="COMERCIALIZACAO" onchange="regras(this)">
+                        <label class="form-check-label" th:for="${#ids.prev('usoComercializacao')}">c) Para comercialização própria</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input cl" type="checkbox" th:field="*{usoWhiteLabel}" data-cl="WHITE_LABEL" onchange="regras(this)">
+                        <label class="form-check-label" th:for="${#ids.prev('usoWhiteLabel')}">d) Como white label</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input cl" type="checkbox" th:field="*{usoAmansar}" data-cl="AMANSAR" onchange="regras(this)">
+                        <label class="form-check-label" th:for="${#ids.prev('usoAmansar')}">e) Para amansar talhas</label>
+                    </div>
+                </div>
+                <div class="form-text">a), b) e c) podem juntar-se; d) só com a); e) fica sozinha.</div>
+            </div>
+
             <div class="col-12">
                 <div class="alert alert-light border py-2 mb-0">
                     Vai aparecer nos registos como: <strong id="vn-previsao" th:text="*{designacao} ?: '—'">—</strong>
@@ -61,6 +88,23 @@
 </div>
 
 <div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+    /** Ao marcar uma opcao, desmarca as que nao se podem juntar (mesma regra do servidor). */
+    function regras(caixa) {
+        if (!caixa.checked) return;
+        const grupo = caixa.closest('.grupo-classificacao');
+        const tirar = {
+            PRODUCAO: ['AMANSAR'],
+            CERTIFICACAO: ['WHITE_LABEL', 'AMANSAR'],
+            COMERCIALIZACAO: ['WHITE_LABEL', 'AMANSAR'],
+            WHITE_LABEL: ['CERTIFICACAO', 'COMERCIALIZACAO', 'AMANSAR'],
+            AMANSAR: ['PRODUCAO', 'CERTIFICACAO', 'COMERCIALIZACAO', 'WHITE_LABEL']
+        }[caixa.dataset.cl] || [];
+        grupo.querySelectorAll('input.cl').forEach(function (c) {
+            if (tirar.indexOf(c.dataset.cl) >= 0) c.checked = false;
+        });
+    }
+</script>
 <script>
     function previsao() {
         const nome = document.getElementById('vn-nome').value.trim().replace(/\s+/g, ' ');

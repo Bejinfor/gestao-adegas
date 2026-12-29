@@ -16,6 +16,13 @@
             <i class="bi bi-lock"></i> Só o administrador pode criar ou alterar vinhos.
         </span>
     </div>
+    <div class="d-flex justify-content-end mb-2" sec:authorize="hasRole('ADMIN')">
+        <a th:href="@{/fichas/vinhos/classificar}" class="btn btn-sm btn-outline-dark">
+            <i class="bi bi-ui-checks-grid"></i> Classificar vinhos
+            <span th:if="${nSemClassificacao > 0}" class="badge bg-warning text-dark ms-1"
+                  th:text="${nSemClassificacao} + ' sem classificação'"></span>
+        </a>
+    </div>
     <p class="text-muted">Cada vinho tem nome, tipo e ano. É desta lista que se escolhe o vinho em todos os ecrãs.
         Corrigir aqui o nome, o tipo ou o ano atualiza-o em todos os registos que o usam.</p>
 
@@ -46,12 +53,21 @@
                             th:selected="${fAno != null and fAno == a}"></option>
                 </select>
             </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Classificação</label>
+                <select name="classificacao" class="form-select form-select-sm">
+                    <option value="">Todas</option>
+                    <option th:each="c : ${classificacoes}" th:value="${c}" th:text="${c.letra} + ') ' + ${c.curta}"
+                            th:selected="${fClassificacao == c.name()}"></option>
+                    <option value="NENHUMA" th:selected="${fClassificacao == 'NENHUMA'}">Sem classificação</option>
+                </select>
+            </div>
             <div class="col-md-2">
                 <button class="btn btn-sm btn-primary w-100"><i class="bi bi-funnel"></i> Filtrar</button>
             </div>
-            <div class="col-md-4 d-flex align-items-center gap-2">
+            <div class="col-md-12 d-flex align-items-center gap-2">
                 <a th:href="@{/fichas/vinhos}" class="btn btn-sm btn-outline-secondary">Limpar filtros</a>
-                <span class="text-muted small" th:if="${fTipo != null or fAno != null or fPorCompletar}">
+                <span class="text-muted small" th:if="${fTipo != null or fAno != null or fPorCompletar or (fClassificacao != null and fClassificacao != '')}">
                     A mostrar <strong th:text="${vinhos.size()}">0</strong> de <strong th:text="${totalGeral}">0</strong> vinhos.
                 </span>
             </div>
@@ -62,7 +78,7 @@
         <div class="table-responsive">
             <table class="table table-hover mb-0 align-middle">
                 <thead>
-                <tr><th>Código</th><th>Nome</th><th>Tipo</th><th>Ano</th><th>Designação (como aparece nos registos)</th>
+                <tr><th>Código</th><th>Nome</th><th>Tipo</th><th>Ano</th><th>Designação (como aparece nos registos)</th><th>Classificação</th>
                     <th class="text-end">Registos</th><th class="text-end">Ações</th></tr>
                 </thead>
                 <tbody>
@@ -78,6 +94,11 @@
                         <span th:if="${v.nomeOriginal != null and v.nomeOriginal != v.designacao}" class="text-muted small d-block"
                               th:text="'antes: ' + ${v.nomeOriginal}"></span>
                     </td>
+                    <td>
+                        <span th:each="c : ${v.classificacoes}" class="badge bg-light text-dark border me-1"
+                              th:text="${c.letra} + ') ' + ${c.curta}"></span>
+                        <span th:if="${v.classificacoes.isEmpty()}" class="text-muted small">—</span>
+                    </td>
                     <td class="text-end" th:text="${usos.getOrDefault(v.designacao, 0L)}"></td>
                     <td class="text-end" sec:authorize="hasRole('ADMIN')">
                         <a th:href="@{/fichas/vinhos/{id}/editar(id=${v.id})}" class="btn btn-sm"
@@ -91,7 +112,7 @@
                     </td>
                     <td sec:authorize="!hasRole('ADMIN')"></td>
                 </tr>
-                <tr th:if="${vinhos.isEmpty()}"><td colspan="7" class="text-center text-muted py-4"
+                <tr th:if="${vinhos.isEmpty()}"><td colspan="8" class="text-center text-muted py-4"
                     th:text="${totalGeral > 0} ? 'Nenhum vinho com estes filtros.' : 'Sem vinhos registados.'">Sem vinhos registados.</td></tr>
                 </tbody>
             </table>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt">
+<head th:replace="~{fragments/layout :: head('Classificar vinhos')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: mensagens}"></div>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-start mb-2">
+        <div>
+            <h3 class="mb-1"><i class="bi bi-ui-checks-grid"></i> Classificar vinhos</h3>
+            <p class="text-muted mb-0">Marque como é usado cada nome de vinho.
+                <strong>a), b) e c)</strong> podem juntar-se; <strong>d)</strong> só com a);
+                <strong>e)</strong> fica sozinha. Ao marcar, as opções que não se podem juntar desmarcam-se.</p>
+        </div>
+        <a th:href="@{/fichas/vinhos}" class="btn btn-outline-secondary btn-sm">Voltar</a>
+    </div>
+
+    <div class="alert alert-danger" th:if="${!erros.isEmpty()}">
+        Nada foi gravado: há combinações que não são permitidas (assinaladas a vermelho). Corrija e grave outra vez.
+    </div>
+
+    <form method="post" th:action="@{/fichas/vinhos/classificar}">
+        <div class="card shadow-sm mb-3">
+            <div class="table-responsive">
+                <table class="table table-hover table-sm mb-0 align-middle">
+                    <thead>
+                    <tr>
+                        <th>Vinho</th>
+                        <th th:each="c : ${classificacoes}" class="text-center small">
+                            <span th:text="${c.letra} + ')'"></span><br><span th:text="${c.curta}"></span>
+                        </th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="v : ${vinhos}" class="linha-vinho" th:classappend="${erros.containsKey(v.id)} ? 'table-danger'">
+                        <td>
+                            <span th:text="${v.rotulo}"></span> <span class="codigo small" th:text="${v.codigo}"></span>
+                            <div th:if="${erros.containsKey(v.id)}" class="small text-danger" th:text="${erros.get(v.id)}"></div>
+                        </td>
+                        <td th:each="c : ${classificacoes}" class="text-center">
+                            <input type="checkbox" class="form-check-input cl" th:attr="data-cl=${c.name()}"
+                                   th:name="'c_' + ${v.id} + '_' + ${c.name()}" value="1"
+                                   th:checked="${escolhas.get(v.id).contains(c.name())}" onchange="regras(this)">
+                        </td>
+                    </tr>
+                    <tr th:if="${vinhos.isEmpty()}"><td colspan="6" class="text-center text-muted py-4">Sem vinhos na tabela.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <button class="btn text-white" style="background-color:#6b1f2a;" type="submit"><i class="bi bi-check-lg"></i> Gravar classificação</button>
+        <a th:href="@{/fichas/vinhos}" class="btn btn-outline-secondary">Cancelar</a>
+    </form>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+    /** Ao marcar uma opcao, desmarca as que nao se podem juntar (mesma regra do servidor). */
+    function regras(caixa) {
+        if (!caixa.checked) return;
+        const linha = caixa.closest('.linha-vinho, .grupo-classificacao');
+        const tirar = {
+            PRODUCAO: ['AMANSAR'],
+            CERTIFICACAO: ['WHITE_LABEL', 'AMANSAR'],
+            COMERCIALIZACAO: ['WHITE_LABEL', 'AMANSAR'],
+            WHITE_LABEL: ['CERTIFICACAO', 'COMERCIALIZACAO', 'AMANSAR'],
+            AMANSAR: ['PRODUCAO', 'CERTIFICACAO', 'COMERCIALIZACAO', 'WHITE_LABEL']
+        }[caixa.dataset.cl] || [];
+        linha.querySelectorAll('input.cl').forEach(function (c) {
+            if (tirar.indexOf(c.dataset.cl) >= 0) c.checked = false;
+        });
+    }
+</script>
+</body>
+</html>

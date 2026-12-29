@@ -41,6 +41,69 @@ public class Vinho extends BaseEntity {
     @Column(name = "nome_original", length = 160)
     private String nomeOriginal;
 
+    // ----- Classificacao: como este nome de vinho e' usado (ver ClassificacaoVinho) -----
+
+    @Column(name = "uso_producao", nullable = false)
+    private boolean usoProducao;
+
+    @Column(name = "uso_certificacao", nullable = false)
+    private boolean usoCertificacao;
+
+    @Column(name = "uso_comercializacao", nullable = false)
+    private boolean usoComercializacao;
+
+    @Column(name = "uso_white_label", nullable = false)
+    private boolean usoWhiteLabel;
+
+    @Column(name = "uso_amansar", nullable = false)
+    private boolean usoAmansar;
+
+    public boolean isUsoProducao() { return usoProducao; }
+    public void setUsoProducao(boolean v) { this.usoProducao = v; }
+    public boolean isUsoCertificacao() { return usoCertificacao; }
+    public void setUsoCertificacao(boolean v) { this.usoCertificacao = v; }
+    public boolean isUsoComercializacao() { return usoComercializacao; }
+    public void setUsoComercializacao(boolean v) { this.usoComercializacao = v; }
+    public boolean isUsoWhiteLabel() { return usoWhiteLabel; }
+    public void setUsoWhiteLabel(boolean v) { this.usoWhiteLabel = v; }
+    public boolean isUsoAmansar() { return usoAmansar; }
+    public void setUsoAmansar(boolean v) { this.usoAmansar = v; }
+
+    public boolean tem(ClassificacaoVinho c) {
+        return switch (c) {
+            case PRODUCAO -> usoProducao;
+            case CERTIFICACAO -> usoCertificacao;
+            case COMERCIALIZACAO -> usoComercializacao;
+            case WHITE_LABEL -> usoWhiteLabel;
+            case AMANSAR -> usoAmansar;
+        };
+    }
+
+    public void definir(ClassificacaoVinho c, boolean v) {
+        switch (c) {
+            case PRODUCAO -> usoProducao = v;
+            case CERTIFICACAO -> usoCertificacao = v;
+            case COMERCIALIZACAO -> usoComercializacao = v;
+            case WHITE_LABEL -> usoWhiteLabel = v;
+            case AMANSAR -> usoAmansar = v;
+        }
+    }
+
+    /** Classificacoes escolhidas, pela ordem a)..e). */
+    @Transient
+    public java.util.List<ClassificacaoVinho> getClassificacoes() {
+        java.util.List<ClassificacaoVinho> out = new java.util.ArrayList<>();
+        for (ClassificacaoVinho c : ClassificacaoVinho.values()) if (tem(c)) out.add(c);
+        return out;
+    }
+
+    /**
+     * Mensagem de erro se a combinacao nao for permitida, ou null se estiver
+     * bem: a), b) e c) juntam-se; d) so' com a); e) sozinha.
+     */
+    @Transient
+    public String getErroClassificacao() { return ClassificacaoVinho.erro(getClassificacoes()); }
+
     /** Junta nome, tipo e ano: "Reserva" + Tinto + 2024 -> "Reserva Tinto 2024". */
     public static String designar(String nome, TipoVinho tipo, Integer ano) {
         StringBuilder s = new StringBuilder(nome == null ? "" : nome.trim().replaceAll("\\s+", " "));
