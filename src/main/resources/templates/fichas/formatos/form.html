@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt">
+<head th:replace="~{fragments/layout :: head('Formato de garrafa')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container">
+    <h3 class="mb-3" th:text="${formato.id == null} ? 'Novo formato de garrafa' : 'Editar formato de garrafa'">Formato</h3>
+    <div class="card shadow-sm"><div class="card-body">
+        <form th:action="@{/fichas/formatos-garrafa}" th:object="${formato}" method="post" class="row g-3">
+            <input type="hidden" th:field="*{id}">
+            <input type="hidden" th:field="*{codigo}">
+            <div class="col-md-3" th:if="${formato.codigo != null}">
+                <label class="form-label">Código</label>
+                <input class="form-control" th:value="*{codigo}" disabled>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label">Nome *</label>
+                <input type="text" class="form-control" th:field="*{nome}" required maxlength="80" placeholder="Ex.: Garrafão palhinhas">
+                <div class="text-danger small" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Capacidade (ml) *</label>
+                <input type="number" min="1" class="form-control" th:field="*{capacidadeMl}" required placeholder="750">
+                <div class="form-text">Ex.: 750; garrafão de 2 L = 2000.</div>
+                <div class="text-danger small" th:if="${#fields.hasErrors('capacidadeMl')}" th:errors="*{capacidadeMl}"></div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Máximo por contentor</label>
+                <input type="number" min="0" class="form-control" th:field="*{maximoGarrafas}">
+                <div class="form-text">Garrafas (referência).</div>
+            </div>
+            <div class="col-12">
+                <button class="btn text-white" style="background-color:#6b1f2a;" type="submit">Guardar</button>
+                <a th:href="@{/fichas/formatos-garrafa}" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div></div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

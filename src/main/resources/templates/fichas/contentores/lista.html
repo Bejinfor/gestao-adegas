@@ -26,7 +26,7 @@
                 <tr th:each="c : ${contentores}">
                     <td><span class="codigo" th:text="${c.codigo}"></span></td>
                     <td th:text="${c.nome}"></td>
-                    <td th:text="${c.tipoGarrafa.descricao}"></td>
+                    <td th:text="${c.formatoNome}"></td>
                     <td class="text-end" th:text="${c.capacidadeGarrafas}"></td>
                     <td th:text="${c.localizacao}"></td>
                     <td th:text="${c.vinhoNome ?: '—'}"></td>

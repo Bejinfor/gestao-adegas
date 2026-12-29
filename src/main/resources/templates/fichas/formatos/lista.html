@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="pt">
+<head th:replace="~{fragments/layout :: head('Formatos de garrafa')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: mensagens}"></div>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h3 class="mb-0"><i class="bi bi-cup"></i> Formatos de garrafa</h3>
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/fichas/formatos-garrafa/novo}" class="btn text-white" style="background-color:#6b1f2a;">
+            <i class="bi bi-plus-lg"></i> Novo formato
+        </a>
+        <span sec:authorize="!hasRole('ADMIN')" class="text-muted small"><i class="bi bi-lock"></i> Só o administrador pode criar ou alterar formatos.</span>
+    </div>
+    <p class="text-muted">Formatos que se podem escolher na ficha dos contentores de garrafas. O máximo por contentor é só referência.</p>
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead><tr><th>Código</th><th>Nome</th><th class="text-end">Capacidade da garrafa</th>
+                    <th class="text-end">Máximo por contentor</th><th class="text-end">Contentores</th><th class="text-end">Ações</th></tr></thead>
+                <tbody>
+                <tr th:each="f : ${formatos}">
+                    <td><span class="codigo" th:text="${f.codigo}"></span></td>
+                    <td class="fw-semibold" th:text="${f.nome}"></td>
+                    <td class="text-end" th:text="${f.capacidadeMl != null ? f.capacidadeMl + ' ml' : '—'}"></td>
+                    <td class="text-end" th:text="${f.maximoGarrafas} + ' garrafas'"></td>
+                    <td class="text-end" th:text="${usos.getOrDefault(f.id, 0L)}"></td>
+                    <td class="text-end" sec:authorize="hasRole('ADMIN')">
+                        <a th:href="@{/fichas/formatos-garrafa/{id}/editar(id=${f.id})}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+                        <form th:action="@{/fichas/formatos-garrafa/{id}/eliminar(id=${f.id})}" method="post" class="d-inline"
+                              onsubmit="return confirm('Eliminar este formato?');">
+                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                    <td sec:authorize="!hasRole('ADMIN')"></td>
+                </tr>
+                <tr th:if="${formatos.isEmpty()}"><td colspan="6" class="text-center text-muted py-4">Sem formatos registados.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

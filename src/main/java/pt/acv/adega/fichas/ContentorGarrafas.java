@@ -25,9 +25,26 @@ public class ContentorGarrafas extends BaseEntity {
     @Column(nullable = false, length = 120)
     private String nome;
 
+    /** Antigo formato fixo (Bordalesa/Borgonhesa). So' para os dados antigos — ver {@link #formato}. */
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 12)
-    private TipoGarrafa tipoGarrafa = TipoGarrafa.BORDALESA;
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.VARCHAR)
+    @Column(length = 12)
+    private TipoGarrafa tipoGarrafa;
+
+    /** Formato de garrafa, da tabela de formatos (Fichas → Formatos de garrafa). */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "formato_garrafa_id")
+    private FormatoGarrafa formato;
+
+    public FormatoGarrafa getFormato() { return formato; }
+    public void setFormato(FormatoGarrafa formato) { this.formato = formato; }
+
+    /** Nome do formato para mostrar (o da tabela; nos antigos, o fixo). */
+    @Transient
+    public String getFormatoNome() {
+        if (formato != null) return formato.getRotulo();
+        return tipoGarrafa != null ? tipoGarrafa.getDescricao() : "—";
+    }
 
     /** Capacidade em numero de garrafas. */
     @Column(nullable = false)
@@ -134,6 +151,7 @@ public class ContentorGarrafas extends BaseEntity {
     /** Máximo fixo do formato (borgonhesa/bordalesa) deste contentor. */
     @Transient
     public int getMaximoFormato() {
+        if (formato != null) return formato.getMaximoGarrafas();
         return tipoGarrafa != null ? tipoGarrafa.getMaximoGarrafas() : 0;
     }
 

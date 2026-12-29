@@ -23,10 +23,13 @@
             </div>
             <div class="col-md-4">
                 <label class="form-label">Formato de garrafa</label>
-                <select class="form-select" th:field="*{tipoGarrafa}" id="ctg-tipo" onchange="aoMudarTipo()">
-                    <option th:each="t : ${tiposGarrafa}" th:value="${t}" th:text="${t.descricao}"
-                            th:attr="data-max=${t.maximoGarrafas}"></option>
+                <select class="form-select" th:field="*{formato}" id="ctg-tipo" onchange="aoMudarTipo()" required>
+                    <option value="">— escolher formato —</option>
+                    <option th:each="f : ${formatos}" th:value="${f.id}" th:text="${f.rotulo}"
+                            th:attr="data-max=${f.maximoGarrafas}"></option>
                 </select>
+                <div class="form-text">Da <a th:href="@{/fichas/formatos-garrafa}" target="_blank">tabela de formatos</a>
+                    (o administrador cria e altera).</div>
             </div>
             <div class="col-md-3">
                 <label class="form-label">Capacidade (nº garrafas)</label>
@@ -37,8 +40,8 @@
                 <div class="alert alert-light border py-2 mb-0 small">
                     <i class="bi bi-info-circle"></i>
                     <strong>Máximo fixo por formato:</strong>
-                    <span th:each="t,s : ${tiposGarrafa}">
-                        <span th:text="${(s.first ? '' : ' · ') + t.descricao + ': ' + t.maximoGarrafas + ' garrafas'}"></span>
+                    <span th:each="f,s : ${formatos}">
+                        <span th:text="${(s.first ? '' : ' · ') + f.nome + ': ' + f.maximoGarrafas + ' garrafas'}"></span>
                     </span>.
                     É permitido ultrapassar — o sistema informa quanto falta ou quanto excede.
                 </div>

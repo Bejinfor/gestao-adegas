@@ -19,12 +19,13 @@ public class ContentorGarrafasController {
     private final pt.acv.adega.produtos.FichaVinhoContentorService fichaVinho;
     private final pt.acv.adega.movimentos.EtiquetaService etiquetas;
     private final FiltroVinhoService filtroVinho;
+    private final FormatoGarrafaRepository formatoRepo;
 
     public ContentorGarrafasController(ContentorGarrafasRepository repo, ArmazemRepository armazemRepo,
                                        AdegaRepository adegaRepo, CodigoService codigoService,
                                        pt.acv.adega.produtos.FichaVinhoContentorService fichaVinho,
                                        pt.acv.adega.movimentos.EtiquetaService etiquetas,
-                                       FiltroVinhoService filtroVinho) {
+                                       FiltroVinhoService filtroVinho, FormatoGarrafaRepository formatoRepo) {
         this.repo = repo;
         this.armazemRepo = armazemRepo;
         this.adegaRepo = adegaRepo;
@@ -32,6 +33,7 @@ public class ContentorGarrafasController {
         this.fichaVinho = fichaVinho;
         this.etiquetas = etiquetas;
         this.filtroVinho = filtroVinho;
+        this.formatoRepo = formatoRepo;
     }
 
     /** Etiqueta 9 x 7 cm do contentor, com o historico do ano civil. */
@@ -41,7 +43,7 @@ public class ContentorGarrafasController {
         if (c == null) { ra.addFlashAttribute("erro", "Contentor nao encontrado."); return "redirect:/fichas/contentores"; }
         java.util.List<String[]> linhas = new java.util.ArrayList<>();
         linhas.add(new String[]{"Local", c.getLocalizacao()});
-        linhas.add(new String[]{"Formato", c.getTipoGarrafa() != null ? c.getTipoGarrafa().getDescricao() : "—"});
+        linhas.add(new String[]{"Formato", c.getFormatoNome()});
         linhas.add(new String[]{"Capacidade", c.getCapacidadeGarrafas() + " garrafas"});
         linhas.add(new String[]{"Garrafas atuais", c.getGarrafasAtuais() + " garrafas"});
         linhas.add(new String[]{"Vinho", c.getVinhoNome() != null && !c.getVinhoNome().isBlank() ? c.getVinhoNome() : "—"});
@@ -119,8 +121,12 @@ public class ContentorGarrafasController {
             c.setCodigo(codigoService.proximoCodigo(ContentorGarrafas.PREFIXO));
         }
         // Sem capacidade indicada, assume o máximo fixo do formato.
-        if (c.getCapacidadeGarrafas() <= 0 && c.getTipoGarrafa() != null) {
-            c.setCapacidadeGarrafas(c.getTipoGarrafa().getMaximoGarrafas());
+        if (c.getCapacidadeGarrafas() <= 0 && c.getFormato() != null) {
+            c.setCapacidadeGarrafas(c.getFormato().getMaximoGarrafas());
+        }
+        // Ao editar, o formato antigo (fixo) nao vem do formulario: mantem-se.
+        if (c.getId() != null) {
+            repo.findById(c.getId()).ifPresent(antigo -> { if (c.getTipoGarrafa() == null) c.setTipoGarrafa(antigo.getTipoGarrafa()); });
         }
         // Mantem o PDF ja guardado se nao vier ficheiro novo.
         if (c.getId() != null) {
@@ -167,7 +173,7 @@ public class ContentorGarrafasController {
     }
 
     private void preencherOpcoes(Model model) {
-        model.addAttribute("tiposGarrafa", TipoGarrafa.values());
+        model.addAttribute("formatos", formatoRepo.findAllByOrderByNomeAsc());
         model.addAttribute("armazens", armazemRepo.findAllByOrderByNomeAsc());
         model.addAttribute("adegas", adegaRepo.findAllByOrderByNomeAsc());
     }
