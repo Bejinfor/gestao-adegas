@@ -139,6 +139,8 @@ public class ContentorBagInBoxController {
                     c.setCertificadoPdfTipo(antigo.getCertificadoPdfTipo());
                 }
                 if (c.getCertificacaoCodigo() == null) c.setCertificacaoCodigo(antigo.getCertificacaoCodigo());
+                // Continua certificado mas a validade nao veio: mantem a que estava.
+                if (c.isCertificado() && c.getValidadeCertificacao() == null) c.setValidadeCertificacao(antigo.getValidadeCertificacao());
                 // O formulario nao traz a ligacao ao vinho engarrafado: sem isto perdia-se ao editar.
                 if (c.getVinhoEmbaladoId() == null && c.getUnidadesAtuais() > 0) {
                     c.setVinhoEmbaladoId(antigo.getVinhoEmbaladoId());

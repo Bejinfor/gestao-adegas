@@ -64,6 +64,8 @@ public class ContentorBagInBox extends BaseEntity {
     private boolean certificado = false;
 
     /** Ate quando e' que a certificacao e' valida. */
+    // Formato ISO: sem isto o campo de data do formulario aparecia vazio e a validade perdia-se ao gravar.
+    @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
     private java.time.LocalDate validadeCertificacao;
 
     /**

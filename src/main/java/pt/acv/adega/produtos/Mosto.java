@@ -120,6 +120,10 @@ public class Mosto extends BaseEntity {
     @Column(nullable = false)
     private boolean certificado = false;
 
+    // Formato ISO: sem isto o campo de data do formulario aparecia vazio e a validade perdia-se ao gravar.
+
+    @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+
     private java.time.LocalDate validadeCertificacao;
 
     /** Processo de certificacao que o certificou (ex.: CER-000001). */
