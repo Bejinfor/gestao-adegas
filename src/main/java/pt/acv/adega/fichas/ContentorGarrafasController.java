@@ -86,10 +86,19 @@ public class ContentorGarrafasController {
     public String listar(@RequestParam(required = false) pt.acv.adega.planeamento.TipoVinho tipoVinho,
                          @RequestParam(required = false) Integer anoVinho,
                          @RequestParam(required = false) String vinho,
+                         @RequestParam(required = false) Long contentor,
+                         @RequestParam(required = false) String estado,
                          Model model) {
         var todos = repo.findAllByOrderByNomeAsc();
         FiltroVinhoService.Filtro filtro = filtroVinho.preparar(tipoVinho, anoVinho, vinho, model);
-        var lista = todos.stream().filter(c -> filtro.aceita(c.getVinhoNome())).toList();
+        var lista = todos.stream()
+                .filter(c -> contentor == null || c.getId().equals(contentor))
+                .filter(c -> !"VAZIOS".equals(estado) || c.getGarrafasAtuais() <= 0)
+                .filter(c -> !"CHEIOS".equals(estado) || c.getGarrafasAtuais() > 0)
+                .filter(c -> filtro.aceita(c.getVinhoNome())).toList();
+        model.addAttribute("listaContentores", todos);
+        model.addAttribute("fContentor", contentor);
+        model.addAttribute("fEstado", estado);
         model.addAttribute("contentores", lista);
         model.addAttribute("totalGeral", todos.size());
         model.addAttribute("totalFiltrado", lista.size());

@@ -16,6 +16,23 @@
 -->
 <div th:fragment="vinho(acao)" class="card shadow-sm mb-3">
     <form method="get" th:action="@{${acao}}" class="card-body row g-2 align-items-end">
+        <!-- Só nas listas de contentores / paletes: ir a um contentor e ver os vazios. -->
+        <div class="col-md-3" th:if="${listaContentores != null}">
+            <label class="form-label small mb-1">Contentor</label>
+            <select name="contentor" class="form-select form-select-sm">
+                <option value="">Todos</option>
+                <option th:each="c : ${listaContentores}" th:value="${c.id}" th:text="${c.codigo + ' · ' + c.nome}"
+                        th:selected="${fContentor != null and fContentor == c.id}"></option>
+            </select>
+        </div>
+        <div class="col-md-2" th:if="${listaContentores != null}">
+            <label class="form-label small mb-1">Estado</label>
+            <select name="estado" class="form-select form-select-sm">
+                <option value="">Todos</option>
+                <option value="CHEIOS" th:selected="${fEstado == 'CHEIOS'}">Com vinho</option>
+                <option value="VAZIOS" th:selected="${fEstado == 'VAZIOS'}">Vazios</option>
+            </select>
+        </div>
         <div class="col-md-3" th:if="${tiposConsumivel != null}">
             <label class="form-label small mb-1">Tipo de consumível</label>
             <select name="tipoConsumivel" class="form-select form-select-sm">
@@ -52,7 +69,7 @@
             <button class="btn btn-sm btn-primary w-100"><i class="bi bi-funnel"></i> Filtrar</button>
         </div>
         <div class="col-12 d-flex align-items-center gap-2"
-             th:if="${filtroVinhoAtivo or (fTipoConsumivel != null)}">
+             th:if="${filtroVinhoAtivo or (fTipoConsumivel != null) or (fContentor != null) or (fEstado != null and fEstado != '')}">
             <a th:href="@{${acao}}" class="btn btn-sm btn-outline-secondary">Limpar filtros</a>
             <span class="text-muted small">A mostrar <strong th:text="${totalFiltrado}">0</strong>
                 de <strong th:text="${totalGeral}">0</strong>.</span>
