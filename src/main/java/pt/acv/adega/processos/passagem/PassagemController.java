@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import pt.acv.adega.common.CodigoService;
 import pt.acv.adega.fichas.AdegaRepository;
+import pt.acv.adega.fichas.Deposito;
+import pt.acv.adega.fichas.DepositoRepository;
 import pt.acv.adega.fichas.Talha;
 import pt.acv.adega.fichas.TalhaRepository;
 import pt.acv.adega.fichas.TrabalhadorRepository;
@@ -34,11 +36,12 @@ public class PassagemController {
     private final TrabalhadorRepository trabalhadorRepo;
     private final ProcessoMoagemRepository moagemRepo;
     private final CodigoService codigoService;
+    private final DepositoRepository depositoRepo;
 
     public PassagemController(ProcessoPassagemVinhoRepository repo, PassagemService passagemService,
                               MostoRepository mostoRepo, AdegaRepository adegaRepo, TalhaRepository talhaRepo,
                               TrabalhadorRepository trabalhadorRepo, ProcessoMoagemRepository moagemRepo,
-                              CodigoService codigoService) {
+                              CodigoService codigoService, DepositoRepository depositoRepo) {
         this.repo = repo;
         this.passagemService = passagemService;
         this.mostoRepo = mostoRepo;
@@ -47,6 +50,7 @@ public class PassagemController {
         this.trabalhadorRepo = trabalhadorRepo;
         this.moagemRepo = moagemRepo;
         this.codigoService = codigoService;
+        this.depositoRepo = depositoRepo;
     }
 
     /** Nome do vinho: gravado no mosto ou, em falta (dados antigos), do planeamento da moagem. */
@@ -100,7 +104,7 @@ public class PassagemController {
     public String guardar(@Valid @ModelAttribute("passagem") ProcessoPassagemVinho passagem, BindingResult result,
                           @RequestParam(required = false) List<Long> itemMostoId,
                           @RequestParam(required = false) List<BigDecimal> itemLitros,
-                          @RequestParam(required = false) List<Long> itemTalhaDestino,
+                          @RequestParam(required = false) List<String> itemTalhaDestino,
                           @RequestParam(required = false) List<String> itemVazia,
                           Authentication auth, Model model, RedirectAttributes ra) {
         if (result.hasErrors()) {
@@ -135,19 +139,30 @@ public class PassagemController {
                 BigDecimal orig = m.getLitros() == null ? BigDecimal.ZERO : m.getLitros();
                 BigDecimal efet = (itemLitros != null && i < itemLitros.size() && itemLitros.get(i) != null)
                         ? itemLitros.get(i) : orig;
-                Long dest = (itemTalhaDestino != null && i < itemTalhaDestino.size()) ? itemTalhaDestino.get(i) : null;
-                if (dest != null && dest == 0L) dest = null;
+                // Destino: "T12" (talha), "D3" (deposito) ou "0" (fica onde esta).
+                String destRef = (itemTalhaDestino != null && i < itemTalhaDestino.size()) ? itemTalhaDestino.get(i) : null;
+                Long dest = null, depDest = null;
+                if (destRef != null && destRef.length() > 1) {
+                    try {
+                        long idDest = Long.parseLong(destRef.substring(1));
+                        if (destRef.startsWith("T")) dest = idDest; else if (destRef.startsWith("D")) depDest = idDest;
+                    } catch (NumberFormatException ignored) { }
+                }
 
                 PassagemItem it = new PassagemItem();
                 it.setProcesso(passagem);
                 it.setMostoId(mid);
                 it.setLitrosEfetivos(efet);
                 it.setTalhaDestinoId(dest);
+                it.setDepositoDestinoId(depDest);
                 // "1" = o recipiente ficou vazio, logo o que sobrou e' perda.
                 boolean vazia = itemVazia != null && i < itemVazia.size() && "1".equals(itemVazia.get(i));
                 it.setOrigemVazia(vazia);
-                String destTxt = dest == null ? "fica em " + m.getLocalizacao()
-                        : "→ " + talhaRepo.findById(dest).map(t -> "Talha " + t.getIdentificacao()).orElse("talha");
+                String destTxt = dest != null
+                        ? "→ " + talhaRepo.findById(dest).map(t -> "Talha " + t.getIdentificacao()).orElse("talha")
+                        : depDest != null
+                        ? "→ " + depositoRepo.findById(depDest).map(d -> "Depósito " + d.getIdentificacao()).orElse("depósito")
+                        : "fica em " + m.getLocalizacao();
                 String nome = nomeVinho(m);
                 BigDecimal sobra = orig.subtract(efet);
                 String sobraTxt = sobra.signum() > 0
@@ -218,17 +233,17 @@ public class PassagemController {
                     + (m.getLitros() == null ? "0" : m.getLitros().toPlainString()) + " L");
             mostosPorAdega.computeIfAbsent(adegaId, k -> new ArrayList<>()).add(row);
         }
-        // Talhas por adega (destino possível da passagem a limpo).
+        // Talhas e depositos por adega (destino possivel da passagem a limpo).
         Map<Long, List<Map<String, Object>>> talhasPorAdega = new LinkedHashMap<>();
         for (Talha t : talhaRepo.findAllByOrderByIdentificacaoAsc()) {
             if (t.getAdega() == null) continue;
-            BigDecimal vol = t.getVolumeAtualLitros() == null ? BigDecimal.ZERO : t.getVolumeAtualLitros();
-            String cap = t.getCapacidadeLitros() == null ? " (sem cap.)"
-                    : " (" + vol.toPlainString() + "/" + t.getCapacidadeLitros().toPlainString() + " L)";
-            Map<String, Object> row = new LinkedHashMap<>();
-            row.put("id", t.getId());
-            row.put("label", "Talha " + t.getIdentificacao() + cap);
-            talhasPorAdega.computeIfAbsent(t.getAdega().getId(), k -> new ArrayList<>()).add(row);
+            talhasPorAdega.computeIfAbsent(t.getAdega().getId(), k -> new ArrayList<>())
+                    .add(destino("T" + t.getId(), "Talha " + t.getIdentificacao(), t.getVolumeAtualLitros(), t.getCapacidadeLitros()));
+        }
+        for (Deposito d : depositoRepo.findAllByOrderByIdentificacaoAsc()) {
+            if (d.getAdega() == null) continue;
+            talhasPorAdega.computeIfAbsent(d.getAdega().getId(), k -> new ArrayList<>())
+                    .add(destino("D" + d.getId(), "Depósito " + d.getIdentificacao(), d.getVolumeAtualLitros(), d.getCapacidadeLitros()));
         }
         model.addAttribute("mostosPorAdega", mostosPorAdega);
         model.addAttribute("talhasPorAdega", talhasPorAdega);
@@ -253,12 +268,21 @@ public class PassagemController {
             if (adegaSel == null) adegaSel = adegaDe(m);
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("litros", it.getLitrosEfetivos() == null ? BigDecimal.ZERO : it.getLitrosEfetivos());
-            row.put("destino", it.getTalhaDestinoId() == null ? 0L : it.getTalhaDestinoId());
+            row.put("destino", it.getDestinoRef());
             row.put("vazia", it.isOrigemVazia());
             selecionados.put(String.valueOf(it.getMostoId()), row);
         }
         model.addAttribute("selecionados", selecionados);
         model.addAttribute("adegaSelecionada", adegaSel == null ? "" : String.valueOf(adegaSel));
+    }
+
+    private static Map<String, Object> destino(String ref, String nome, BigDecimal volume, BigDecimal capacidade) {
+        BigDecimal vol = volume == null ? BigDecimal.ZERO : volume;
+        String cap = capacidade == null ? " (sem cap.)" : " (" + vol.toPlainString() + "/" + capacidade.toPlainString() + " L)";
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("id", ref);
+        row.put("label", nome + cap);
+        return row;
     }
 
     private Long adegaDe(Mosto m) {

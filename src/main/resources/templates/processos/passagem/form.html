@@ -8,7 +8,7 @@
     <h3 class="mb-1" th:text="${passagem.id == null} ? 'Passagem a limpo (Vinho está Pronto) — novo registo' : 'Editar registo'">Passagem a limpo</h3>
     <p class="text-muted">Fase 4.4 — Fermentação · Passagem a limpo. Escolha a adega e marque os mostos prontos.
         Para cada um indique <strong>quantos litros passam efetivamente a limpo</strong> (a diferença é perda/borras)
-        e, se quiser, a <strong>talha de destino</strong> (da mesma adega). Ao <strong>fechar</strong>, passam a vinho pronto a granel.</p>
+        e, se quiser, a <strong>talha ou depósito de destino</strong> (da mesma adega). Ao <strong>fechar</strong>, passam a vinho pronto a granel.</p>
 
     <div class="card shadow-sm"><div class="card-body">
         <form th:action="@{/processos/passagem-vinho}" th:object="${passagem}" method="post" class="row g-3">

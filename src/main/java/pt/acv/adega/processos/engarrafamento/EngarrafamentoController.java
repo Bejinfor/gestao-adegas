@@ -287,6 +287,7 @@ public class EngarrafamentoController {
             row.put("id", c.getId());
             row.put("label", c.getCodigo() + " · " + c.getNome() + " · " + c.getLocalizacao()
                     + " · livre " + c.getEspacoLivre() + "/" + c.getCapacidadeGarrafas());
+            row.put("localRef", localRef(c.getAdega(), c.getArmazem()));
             contentores.add(row);
         }
         model.addAttribute("contentores", contentores);
@@ -296,6 +297,7 @@ public class EngarrafamentoController {
         for (ContentorBagInBox c : bibRepo.findAllByOrderByNomeAsc()) {
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("id", c.getId());
+            row.put("localRef", localRef(c.getAdega(), c.getArmazem()));
             row.put("label", c.getCodigo() + " · " + c.getNome() + " · " + c.getTipoBag().getDescricao()
                     + " · " + c.getLocalizacao() + " · livre " + c.getEspacoLivre() + "/" + c.getCapacidadeUnidades());
             bibs.add(row);
@@ -311,5 +313,12 @@ public class EngarrafamentoController {
 
     private boolean podeAceder(ProcessoEngarrafamento p, Authentication auth) {
         return isAdmin(auth) || auth.getName().equals(p.getCriadoPor());
+    }
+
+    /** "ADEGA:id" / "ARMAZEM:id" do contentor, para o formulario mostrar so' os do local escolhido. */
+    private static String localRef(pt.acv.adega.fichas.Adega adega, pt.acv.adega.fichas.Armazem armazem) {
+        if (armazem != null) return "ARMAZEM:" + armazem.getId();
+        if (adega != null) return "ADEGA:" + adega.getId();
+        return "";
     }
 }

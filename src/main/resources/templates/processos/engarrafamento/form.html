@@ -105,7 +105,7 @@
                 <label class="form-label">Contentores — quantas garrafas foram para cada um</label>
                 <div class="border rounded p-2" style="max-height:240px;overflow:auto;">
                     <div th:if="${contentores.isEmpty()}" class="text-muted small">Sem contentores. Crie fichas em Fichas → Contentores de garrafas.</div>
-                    <div th:each="c : ${contentores}" class="row g-2 align-items-center mb-1">
+                    <div th:each="c : ${contentores}" class="row g-2 align-items-center mb-1 linha-contentor" th:attr="data-local=${c.localRef}">
                         <div class="col-8 small" th:text="${c.label}"></div>
                         <div class="col-4">
                             <input type="number" min="0" class="form-control form-control-sm ctg-qty"
@@ -118,7 +118,7 @@
                 <label class="form-label">Paletes de bag-in-box — quantas unidades foram para cada uma</label>
                 <div class="border rounded p-2" style="max-height:240px;overflow:auto;">
                     <div th:if="${contentoresBib.isEmpty()}" class="text-muted small">Sem paletes. Crie fichas em Fichas → Contentores / paletes bag-in-box.</div>
-                    <div th:each="c : ${contentoresBib}" class="row g-2 align-items-center mb-1">
+                    <div th:each="c : ${contentoresBib}" class="row g-2 align-items-center mb-1 linha-contentor" th:attr="data-local=${c.localRef}">
                         <div class="col-8 small" th:text="${c.label}"></div>
                         <div class="col-4">
                             <input type="number" min="0" class="form-control form-control-sm bib-qty"
@@ -184,6 +184,15 @@
         lista.forEach(function (m) { h += '<option value="' + m.id + '">' + m.label + '</option>'; });
         sel.innerHTML = h;
         if (guardado) sel.value = guardado;
+
+        // Contentores de destino: so' os do local escolhido (adega ou armazem).
+        document.querySelectorAll('.linha-contentor').forEach(function (r) {
+            const ok = !adega || r.dataset.local === adega;
+            r.style.display = ok ? '' : 'none';
+            const qtd = r.querySelector('input');
+            if (!ok && qtd && qtd.value) qtd.value = '';
+        });
+        if (typeof recalcTotal === 'function') recalcTotal();
     }
 
     function ehBagInBox() {

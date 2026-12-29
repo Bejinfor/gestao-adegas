@@ -84,6 +84,21 @@ public class PassagemItem {
     public BigDecimal getLitrosEfetivos() { return litrosEfetivos; }
     public void setLitrosEfetivos(BigDecimal litrosEfetivos) { this.litrosEfetivos = litrosEfetivos; }
 
+    /** Deposito de destino (mesma adega), em alternativa a talha. */
+    @Column(name = "deposito_destino_id")
+    private Long depositoDestinoId;
+
+    public Long getDepositoDestinoId() { return depositoDestinoId; }
+    public void setDepositoDestinoId(Long depositoDestinoId) { this.depositoDestinoId = depositoDestinoId; }
+
+    /** Valor do destino no formulario: "T12", "D3" ou "0" (fica onde esta). */
+    @Transient
+    public String getDestinoRef() {
+        if (talhaDestinoId != null) return "T" + talhaDestinoId;
+        if (depositoDestinoId != null) return "D" + depositoDestinoId;
+        return "0";
+    }
+
     public Long getTalhaDestinoId() { return talhaDestinoId; }
     public void setTalhaDestinoId(Long talhaDestinoId) { this.talhaDestinoId = talhaDestinoId; }
 

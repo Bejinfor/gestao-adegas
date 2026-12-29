@@ -85,18 +85,21 @@ public class PassagemService {
             boolean guardarSobra = sobra.signum() > 0 && !it.isOrigemVazia();
 
             Long destinoId = it.getTalhaDestinoId();
-            boolean fica = destinoId == null
-                    || (m.getTalha() != null && destinoId.equals(m.getTalha().getId()));
+            Long depDestinoId = it.getDepositoDestinoId();
+            boolean fica = (destinoId == null && depDestinoId == null)
+                    || (destinoId != null && m.getTalha() != null && destinoId.equals(m.getTalha().getId()))
+                    || (depDestinoId != null && m.getDeposito() != null && depDestinoId.equals(m.getDeposito().getId()));
 
             if (fica) {
                 // Fica no mesmo recipiente: só desce o volume se a sobra for perda.
                 if (!guardarSobra) ajustarRecipiente(m, efet.subtract(orig),
                         "Passagem a limpo " + p.getCodigo(), "Perda/borras assumida ao passar a limpo");
                 it.setMovido(false);
-            } else {
+            } else if (destinoId != null) {
                 Talha destino = talhaRepo.findById(destinoId)
                         .orElseThrow(() -> new PassagemException("Talha de destino não encontrada."));
-                String excesso = avisoCapacidade(destino, efet);
+                String excesso = avisoCapacidade("Talha " + destino.getIdentificacao(),
+                        destino.getVolumeAtualLitros(), destino.getCapacidadeLitros(), efet);
                 if (excesso != null) avisos.add(excesso);
                 // Tira da origem os litros que saem (tudo, se a sobra for perda).
                 ajustarRecipiente(m, guardarSobra ? efet.negate() : orig.negate(),
@@ -106,6 +109,19 @@ public class PassagemService {
                 destino.setVolumeAtualLitros(naoNeg(v(destino.getVolumeAtualLitros()).add(efet)));
                 talhaRepo.save(destino);
                 movimentos.talha(destino, efet, "Passagem a limpo " + p.getCodigo(),
+                        "Entrada de vinho a granel passado a limpo", m.getVinhoNome());
+            } else {
+                Deposito destino = depositoRepo.findById(depDestinoId)
+                        .orElseThrow(() -> new PassagemException("Depósito de destino não encontrado."));
+                String excesso = avisoCapacidade("Depósito " + destino.getIdentificacao(),
+                        destino.getVolumeAtualLitros(), destino.getCapacidadeLitros(), efet);
+                if (excesso != null) avisos.add(excesso);
+                ajustarRecipiente(m, guardarSobra ? efet.negate() : orig.negate(),
+                        "Passagem a limpo " + p.getCodigo(),
+                        "Saída para Depósito " + destino.getIdentificacao());
+                destino.setVolumeAtualLitros(naoNeg(v(destino.getVolumeAtualLitros()).add(efet)));
+                depositoRepo.save(destino);
+                movimentos.deposito(destino, efet, "Passagem a limpo " + p.getCodigo(),
                         "Entrada de vinho a granel passado a limpo", m.getVinhoNome());
             }
 
@@ -130,9 +146,13 @@ public class PassagemService {
 
             // Só agora se move o mosto passado, para a sobra ficar no sítio certo.
             if (!fica) {
-                Talha destino = talhaRepo.findById(destinoId).orElseThrow();
-                m.setTalha(destino);
-                m.setDeposito(null);
+                if (destinoId != null) {
+                    m.setTalha(talhaRepo.findById(destinoId).orElseThrow());
+                    m.setDeposito(null);
+                } else {
+                    m.setDeposito(depositoRepo.findById(depDestinoId).orElseThrow());
+                    m.setTalha(null);
+                }
                 it.setMovido(true);
             }
 
@@ -218,12 +238,11 @@ public class PassagemService {
     }
 
     /** Aviso de capacidade do destino (null se couber). Nao bloqueia. */
-    private String avisoCapacidade(Talha t, BigDecimal litros) {
-        BigDecimal vol = v(t.getVolumeAtualLitros());
-        BigDecimal cap = t.getCapacidadeLitros();
+    private String avisoCapacidade(String nome, BigDecimal volume, BigDecimal cap, BigDecimal litros) {
+        BigDecimal vol = v(volume);
         if (cap == null || vol.add(litros).compareTo(cap) <= 0) return null;
-        return String.format("Talha %s: fica com %s L, acima da capacidade de %s L (%s L a mais).",
-                t.getIdentificacao(), vol.add(litros).toPlainString(), cap.toPlainString(),
+        return String.format("%s: fica com %s L, acima da capacidade de %s L (%s L a mais).",
+                nome, vol.add(litros).toPlainString(), cap.toPlainString(),
                 vol.add(litros).subtract(cap).toPlainString());
     }
 
