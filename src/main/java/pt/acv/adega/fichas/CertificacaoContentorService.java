@@ -16,7 +16,7 @@ import java.time.format.DateTimeFormatter;
  * historico do contentor.
  */
 @Service
-public class CertificacaoContentorService {
+public class CertificacaoContentorService implements org.springframework.boot.CommandLineRunner {
 
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -83,6 +83,18 @@ public class CertificacaoContentorService {
         limpar(c);
         bibRepo.save(c);
         movimentos.notaPalete(c, processo, textoRetirada(codigo));
+    }
+
+    /**
+     * Acerto ao arrancar: contentores e paletes que ja estavam vazios antes de
+     * a certificacao sair sozinha ao esvaziar. Nao repete (depois de limpo, ja
+     * nao tem certificacao).
+     */
+    @Override
+    @org.springframework.transaction.annotation.Transactional
+    public void run(String... args) {
+        for (ContentorGarrafas c : garrafasRepo.findAll()) retirarSeVazio(c, "Acerto da certificação");
+        for (ContentorBagInBox c : bibRepo.findAll()) retirarSeVazio(c, "Acerto da certificação");
     }
 
     // ----- auxiliares -----
