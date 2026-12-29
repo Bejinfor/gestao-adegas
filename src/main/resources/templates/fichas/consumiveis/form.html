@@ -55,6 +55,10 @@
                 <label class="form-label">Vinho a que se destina <span class="text-muted small">(facultativo)</span></label>
                 <th:block th:replace="~{fragments/vinho :: seletor('vinhoNome', *{vinhoNome}, false, '')}"></th:block>
             </div>
+            <div class="col-md-6">
+                <label class="form-label">Vinho original <span class="text-muted small">(rótulos/etiquetas de outro nome, ex. white label)</span></label>
+                <th:block th:replace="~{fragments/vinho :: seletor('vinhoOriginal', *{vinhoOriginal}, false, '')}"></th:block>
+            </div>
 
             <!-- Chega o stock para o que falta rotular desse vinho? -->
             <div class="col-12" th:if="${cobertura != null}">

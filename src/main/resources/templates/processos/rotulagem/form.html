@@ -42,6 +42,15 @@
                             th:text="${rotulagem.engarrafado.codigo} + ' · ' + ${rotulagem.engarrafado.nome}"></option>
                 </select>
             </div>
+            <div class="col-md-4">
+                <label class="form-label">Rotular como</label>
+                <select class="form-select" th:field="*{vinhoRotuladoNome}" id="rot-como" onchange="filtrarConsumiveis()"
+                        th:attr="data-sel=${rotulagem.vinhoRotuladoNome}">
+                    <option value="">— o próprio vinho —</option>
+                </select>
+                <div class="form-text">Saem do contentor com o nome original e ficam rotuladas com este nome
+                    (os nomes permitidos estão na ficha do contentor).</div>
+            </div>
             <div class="col-md-3">
                 <label class="form-label">Caixas rotuladas *</label>
                 <input type="number" min="1" class="form-control" th:field="*{caixasRotuladas}"
@@ -153,6 +162,7 @@
 <script th:inline="javascript">
     const contentoresPorEngarrafado = /*[[${contentoresPorEngarrafado}]]*/ {};
     const porLocalEVinho = /*[[${porLocalEVinho}]]*/ {};
+    const nomesRotulagem = /*[[${nomesRotulagem}]]*/ {};
 
     /** Local escolhido -> nomes de vinho por rotular nesse local. */
     function popularVinhos() {
@@ -172,7 +182,8 @@
      * tem vinho (genericos). Os de outros vinhos ficam escondidos.
      */
     function filtrarConsumiveis() {
-        const nome = document.getElementById('rot-nome').value;
+        // Os rotulos/etiquetas sao os do nome com que se vai rotular.
+        const nome = document.getElementById('rot-como').value || document.getElementById('rot-nome').value;
         document.querySelectorAll('select.cons-vinho').forEach(function (sel) {
             Array.prototype.forEach.call(sel.options, function (o) {
                 const v = o.dataset.vinho || '';
@@ -218,6 +229,20 @@
         if (!veg) { box.innerHTML = '<span class="text-muted small">Escolha o local e o vinho.</span>'; return; }
         if (!locais || !locais.length) { box.innerHTML = '<span class="text-muted small">Sem contentores associados a este vinho.</span>'; return; }
         box.innerHTML = locais.map(function (l) { return '<div class="small">• ' + l + '</div>'; }).join('');
+        popularRotularComo();
+    }
+
+    /** "Rotular como": o proprio vinho e os nomes permitidos nos contentores dele. */
+    function popularRotularComo() {
+        const veg = document.getElementById('rot-veg').value;
+        const sel = document.getElementById('rot-como');
+        const guardado = sel.value || sel.dataset.sel || '';
+        const nomes = (veg && nomesRotulagem[veg]) ? nomesRotulagem[veg] : [];
+        let h = '<option value="">— o próprio vinho —</option>';
+        nomes.slice(1).forEach(function (n) { h += '<option value="' + n + '">' + n + '</option>'; });
+        sel.innerHTML = h;
+        if (guardado && nomes.indexOf(guardado) > 0) sel.value = guardado;
+        filtrarConsumiveis();
     }
 
     document.addEventListener('DOMContentLoaded', function () {

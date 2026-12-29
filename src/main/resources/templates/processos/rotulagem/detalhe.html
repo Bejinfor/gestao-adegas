@@ -34,7 +34,12 @@
         <dl class="row mb-0">
             <dt class="col-sm-3">Vinho engarrafado</dt>
             <dd class="col-sm-9" th:text="${rotulagem.engarrafado != null ? (rotulagem.engarrafado.codigo + ' · ' + rotulagem.engarrafado.nome) : '—'}"></dd>
+            <dt class="col-sm-3" th:if="${rotulagem.vinhoRotuladoNome != null}">Rotulado como</dt>
+            <dd class="col-sm-9" th:if="${rotulagem.vinhoRotuladoNome != null}" th:text="${rotulagem.vinhoRotuladoNome}"></dd>
             <dt class="col-sm-3">Garrafas rotuladas</dt><dd class="col-sm-9" th:text="${rotulagem.numeroGarrafas}"></dd>
+            <dt class="col-sm-3">Saíram dos contentores</dt>
+            <dd class="col-sm-9"><div th:each="s : ${saidaContentores}" th:text="${s}"></div>
+                <span th:if="${saidaContentores.isEmpty()}">—</span></dd>
             <dt class="col-sm-3">Rótulos</dt><dd class="col-sm-9">
                 <span th:text="${rotulagem.numeroRotulos}"></span> ×
                 <span th:text="${rotulagem.rotulo != null ? rotulagem.rotulo.descricao : '—'}"></span></dd>

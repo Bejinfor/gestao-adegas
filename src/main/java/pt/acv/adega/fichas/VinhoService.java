@@ -48,6 +48,8 @@ public class VinhoService implements CommandLineRunner {
             {"Loteamento", "nome"},
             {"Lote", "nome"},
             {"Consumivel", "vinhoNome"},
+            {"Consumivel", "vinhoOriginal"},
+            {"ProcessoRotulagem", "vinhoRotuladoNome"},
     };
 
     /** Textos que a aplicacao poe quando nao sabe o vinho: nao sao vinhos. */
@@ -143,6 +145,11 @@ public class VinhoService implements CommandLineRunner {
             n += em.createQuery("update " + c[0] + " e set e." + c[1] + " = :novo where e." + c[1] + " = :antigo")
                     .setParameter("novo", novo).setParameter("antigo", antigo).executeUpdate();
         }
+        // Lista de vinhos de rotulagem dos contentores ("|A|B|").
+        n += em.createQuery("update ContentorGarrafas e set e.vinhosRotulagem = replace(e.vinhosRotulagem, :a, :b)"
+                        + " where e.vinhosRotulagem like :p")
+                .setParameter("a", "|" + antigo + "|").setParameter("b", "|" + novo + "|")
+                .setParameter("p", "%|" + antigo + "|%").executeUpdate();
         return n;
     }
 

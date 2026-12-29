@@ -70,6 +70,18 @@
                 <label class="form-label">Vinho</label>
                 <th:block th:replace="~{fragments/vinho :: seletor('vinhoNome', *{vinhoNome}, false, '')}"></th:block>
             </div>
+            <div class="col-12">
+                <label class="form-label">Vinhos em que pode ser rotulado <span class="text-muted small">(além do próprio — ex.: white label)</span></label>
+                <div class="border rounded p-2" style="max-height:160px;overflow:auto;">
+                    <div class="form-check form-check-inline" th:each="v : ${vinhosTabela}">
+                        <input class="form-check-input" type="checkbox" name="vinhosRotulagemSel" th:value="${v.designacao}"
+                               th:id="'vr-' + ${v.id}" th:checked="${#lists.contains(contentor.listaVinhosRotulagem, v.designacao)}">
+                        <label class="form-check-label small" th:for="'vr-' + ${v.id}" th:text="${v.rotulo}"></label>
+                    </div>
+                    <span th:if="${vinhosTabela.isEmpty()}" class="text-muted small">Sem vinhos na tabela.</span>
+                </div>
+                <div class="form-text">Na rotulagem, estas garrafas saem com o nome original e ficam rotuladas com o nome escolhido.</div>
+            </div>
             <div class="col-md-3">
                 <label class="form-label">Garrafas atuais</label>
                 <input type="number" min="0" class="form-control" th:field="*{garrafasAtuais}" id="ctg-atuais" oninput="atualizarFalta()">

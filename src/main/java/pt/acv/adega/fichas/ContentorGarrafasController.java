@@ -124,6 +124,7 @@ public class ContentorGarrafasController {
     @PostMapping
     public String guardar(@Valid @ModelAttribute("contentor") ContentorGarrafas c, BindingResult result,
                           @RequestParam(value = "certificadoFicheiro", required = false) org.springframework.web.multipart.MultipartFile certificadoFicheiro,
+                          @RequestParam(value = "vinhosRotulagemSel", required = false) java.util.List<String> vinhosRotulagemSel,
                           Model model, RedirectAttributes ra) {
         if (result.hasErrors()) {
             preencherOpcoes(model);
@@ -172,6 +173,7 @@ public class ContentorGarrafasController {
             c.setValidadeCertificacao(null);
             c.setCertificacaoCodigo(null);
         }
+        c.definirVinhosRotulagem(vinhosRotulagemSel);
         repo.save(c);
         certContentor.retirarSeVazio(c, "Ficha do contentor");
         String ficha = fichaVinho.garantir(c);

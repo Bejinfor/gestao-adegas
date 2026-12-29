@@ -108,13 +108,16 @@ public class RotulagemService {
 
         // As garrafas rotuladas ficam em caixas, no mesmo local. E' daqui que
         // o comercial as vai entregar.
-        StockRotulado stock = stockDoVinhoNoLocal(veg, p.getLocalRef(), true);
+        // Saem com o nome original e ficam rotuladas com o nome escolhido.
+        String nomeRotulado = p.getVinhoRotuladoNome() != null ? p.getVinhoRotuladoNome() : veg.getNome();
+        StockRotulado stock = stockDoVinhoNoLocal(veg, p.getLocalRef(), nomeRotulado, true);
         stock.setGarrafas(stock.getGarrafas() + garrafas);
         stock.setCaixas(stock.getCaixas() + p.getCaixasRotuladas());
         stock.setGarrafasPorCaixa(p.getGarrafasPorCaixa());
         stockRepo.save(stock);
         movimentos.rotulado(stock, garrafas, proc,
-                p.getCaixasRotuladas() + " caixa(s) de " + p.getGarrafasPorCaixa() + " garrafas rotuladas");
+                p.getCaixasRotuladas() + " caixa(s) de " + p.getGarrafasPorCaixa() + " garrafas rotuladas"
+                        + (!nomeRotulado.equals(veg.getNome()) ? " como " + nomeRotulado + " (vinho original: " + veg.getNome() + ")" : ""));
 
         // O bag-in-box nao vai para caixas: fica onde esta, so' marcado.
         for (ContentorBagInBox c : bibRepo.findByVinhoEmbaladoIdOrderByNomeAsc(veg.getId())) {
@@ -136,7 +139,8 @@ public class RotulagemService {
 
         // Tira as garrafas do stock rotulado (voltam ao contentor).
         if (p.getEngarrafado() != null) {
-            StockRotulado stock = stockDoVinhoNoLocal(p.getEngarrafado(), p.getLocalRef(), false);
+            String nomeRotulado = p.getVinhoRotuladoNome() != null ? p.getVinhoRotuladoNome() : p.getEngarrafado().getNome();
+            StockRotulado stock = stockDoVinhoNoLocal(p.getEngarrafado(), p.getLocalRef(), nomeRotulado, false);
             if (stock != null) {
                 stock.setGarrafas(Math.max(0, stock.getGarrafas() - p.getNumeroGarrafas()));
                 stock.setCaixas(Math.max(0, stock.getCaixas() - p.getCaixasRotuladas()));
@@ -224,14 +228,14 @@ public class RotulagemService {
     }
 
     /** Linha de stock rotulado desse vinho nesse local (cria se for preciso). */
-    private StockRotulado stockDoVinhoNoLocal(VinhoEngarrafado veg, String localRef, boolean criar) {
+    private StockRotulado stockDoVinhoNoLocal(VinhoEngarrafado veg, String localRef, String nomeRotulado, boolean criar) {
         for (StockRotulado s : stockRepo.findByVinhoEngarrafadoId(veg.getId())) {
-            if (s.getLocalRef().equals(localRef)) return s;
+            if (s.getLocalRef().equals(localRef) && java.util.Objects.equals(s.getVinhoNome(), nomeRotulado)) return s;
         }
         if (!criar) return null;
         StockRotulado s = new StockRotulado();
         s.setVinhoEngarrafadoId(veg.getId());
-        s.setVinhoNome(veg.getNome());
+        s.setVinhoNome(nomeRotulado);
         if (localRef != null && localRef.contains(":")) {
             String[] partes = localRef.split(":", 2);
             Long id;

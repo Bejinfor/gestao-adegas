@@ -52,6 +52,13 @@ public class ProcessoRotulagem extends Processo {
     @Column(name = "saida_contentores", length = 1000)
     private String saidaContentores;
 
+    /** Nome com que as garrafas ficaram rotuladas (vazio = o do vinho engarrafado). */
+    @Column(name = "vinho_rotulado_nome", length = 160)
+    private String vinhoRotuladoNome;
+
+    public String getVinhoRotuladoNome() { return vinhoRotuladoNome; }
+    public void setVinhoRotuladoNome(String vinhoRotuladoNome) { this.vinhoRotuladoNome = vinhoRotuladoNome != null && vinhoRotuladoNome.isBlank() ? null : vinhoRotuladoNome; }
+
     @Transient
     private String localRef;
 

@@ -45,6 +45,16 @@ public class Consumivel extends BaseEntity {
     @Column(name = "vinho_nome", length = 160)
     private String vinhoNome;
 
+    /**
+     * Vinho original a que este rotulo/etiqueta esta ligado, quando o vinho a
+     * que se destina tem outro nome (ex.: white label feito com o vinho X).
+     */
+    @Column(name = "vinho_original", length = 160)
+    private String vinhoOriginal;
+
+    public String getVinhoOriginal() { return vinhoOriginal; }
+    public void setVinhoOriginal(String vinhoOriginal) { this.vinhoOriginal = vinhoOriginal != null && vinhoOriginal.isBlank() ? null : vinhoOriginal; }
+
     public String getVinhoNome() { return vinhoNome; }
     public void setVinhoNome(String vinhoNome) { this.vinhoNome = vinhoNome != null && vinhoNome.isBlank() ? null : vinhoNome; }
 

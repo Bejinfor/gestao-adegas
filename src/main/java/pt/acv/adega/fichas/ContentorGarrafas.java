@@ -31,6 +31,31 @@ public class ContentorGarrafas extends BaseEntity {
     @Column(length = 12)
     private TipoGarrafa tipoGarrafa;
 
+    /**
+     * Vinhos (da tabela) com que as garrafas deste contentor podem ser
+     * rotuladas, alem do proprio (ex.: nomes white label). Guardado como
+     * "|Nome Tipo Ano|Outro|" para a tabela de vinhos o poder atualizar.
+     */
+    @Column(name = "vinhos_rotulagem", length = 2000)
+    private String vinhosRotulagem;
+
+    public String getVinhosRotulagem() { return vinhosRotulagem; }
+    public void setVinhosRotulagem(String vinhosRotulagem) { this.vinhosRotulagem = vinhosRotulagem; }
+
+    @Transient
+    public java.util.List<String> getListaVinhosRotulagem() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (vinhosRotulagem == null) return out;
+        for (String n : vinhosRotulagem.split("\\|")) if (!n.isBlank()) out.add(n);
+        return out;
+    }
+
+    public void definirVinhosRotulagem(java.util.Collection<String> nomes) {
+        java.util.List<String> limpos = new java.util.ArrayList<>();
+        if (nomes != null) for (String n : nomes) if (n != null && !n.isBlank() && !limpos.contains(n.trim())) limpos.add(n.trim());
+        this.vinhosRotulagem = limpos.isEmpty() ? null : "|" + String.join("|", limpos) + "|";
+    }
+
     /** Formato de garrafa, da tabela de formatos (Fichas → Formatos de garrafa). */
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "formato_garrafa_id")

@@ -78,6 +78,19 @@ public class RotulagemController {
         ProcessoRotulagem p = repo.findById(id).orElse(null);
         if (p == null || !podeAceder(p, auth)) { ra.addFlashAttribute("erro", "Sem acesso a este processo."); return "redirect:/processos/rotulagem"; }
         model.addAttribute("rotulagem", p);
+        // De que contentores sairam as garrafas, com o nome (e nao so' o codigo).
+        java.util.List<String> saida = new java.util.ArrayList<>();
+        if (p.getSaidaContentores() != null) {
+            for (String par : p.getSaidaContentores().split(";")) {
+                String[] kv = par.split(":");
+                if (kv.length != 2) continue;
+                try {
+                    contentorRepo.findById(Long.valueOf(kv[0].trim())).ifPresent(c ->
+                            saida.add(c.getNome() + " (" + c.getCodigo() + "): " + kv[1].trim() + " garrafas"));
+                } catch (NumberFormatException ignored) { }
+            }
+        }
+        model.addAttribute("saidaContentores", saida);
         return "processos/rotulagem/detalhe";
     }
 
@@ -165,6 +178,9 @@ public class RotulagemController {
         // local pertence — para o formulário guiar por local → nome do vinho →
         // vinhos disponíveis para rotular.
         Map<Long, List<String>> contentoresPorEngarrafado = new LinkedHashMap<>();
+        // Com que nomes cada vinho engarrafado pode ser rotulado: o proprio e os
+        // permitidos nos contentores onde esta.
+        Map<Long, List<String>> nomesRotulagem = new LinkedHashMap<>();
         Map<String, String> nomesLocais = new LinkedHashMap<>();
         Map<String, Map<String, List<Map<String, Object>>>> porLocalEVinho = new LinkedHashMap<>();
 
@@ -172,11 +188,16 @@ public class RotulagemController {
             List<String> onde = new ArrayList<>();
             Set<String> locaisDoVinho = new LinkedHashSet<>();
             int unidades = 0;
+            Set<String> nomesPermitidos = new LinkedHashSet<>();
+            if (v.getNome() != null) nomesPermitidos.add(v.getNome());
+            List<String> nomesContentores = new ArrayList<>();
 
             for (ContentorGarrafas c : contentorRepo.findByVinhoEngarrafadoIdOrderByNomeAsc(v.getId())) {
                 if (c.getGarrafasAtuais() <= 0) continue;
-                onde.add(c.getCodigo() + " · " + c.getNome() + " · " + c.getLocalizacao()
+                onde.add(c.getNome() + " (" + c.getCodigo() + ") · " + c.getLocalizacao()
                         + " · " + c.getGarrafasAtuais() + " garrafas");
+                nomesPermitidos.addAll(c.getListaVinhosRotulagem());
+                nomesContentores.add(c.getNome());
                 String ref = c.getArmazem() != null ? "ARMAZEM:" + c.getArmazem().getId()
                         : (c.getAdega() != null ? "ADEGA:" + c.getAdega().getId() : null);
                 if (ref != null) { locaisDoVinho.add(ref); nomesLocais.putIfAbsent(ref, c.getLocalizacao()); }
@@ -192,17 +213,20 @@ public class RotulagemController {
                 unidades += c.getUnidadesAtuais();
             }
             contentoresPorEngarrafado.put(v.getId(), onde);
+            nomesRotulagem.put(v.getId(), new ArrayList<>(nomesPermitidos));
 
             String nome = v.getNome() != null ? v.getNome() : v.getCodigo();
             Map<String, Object> linha = new LinkedHashMap<>();
             linha.put("id", v.getId());
-            linha.put("label", v.getCodigo() + " · " + nome + " · " + unidades + " por rotular");
+            linha.put("label", v.getCodigo() + " · " + nome + " · " + unidades + " por rotular"
+                    + (nomesContentores.isEmpty() ? "" : " (" + String.join(", ", nomesContentores) + ")"));
             for (String ref : locaisDoVinho) {
                 porLocalEVinho.computeIfAbsent(ref, k -> new LinkedHashMap<>())
                         .computeIfAbsent(nome, k -> new ArrayList<>()).add(linha);
             }
         }
         model.addAttribute("contentoresPorEngarrafado", contentoresPorEngarrafado);
+        model.addAttribute("nomesRotulagem", nomesRotulagem);
         model.addAttribute("porLocalEVinho", porLocalEVinho);
 
         List<Map<String, Object>> locais = new ArrayList<>();
