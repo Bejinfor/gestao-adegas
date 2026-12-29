@@ -338,23 +338,38 @@ public class CertificacaoController {
 
         // ENGARRAFADO: contentores / paletes com stock e vinho ainda NÃO certificado;
         // escolhe-se o vinho e aparecem so' os contentores desse vinho.
-        Map<Long, Boolean> engCertificado = new HashMap<>();
-        for (VinhoEngarrafado v : engarrafadoRepo.findAll()) engCertificado.put(v.getId(), v.isCertificado());
+        // So' fica de fora o contentor que esta ele proprio certificado (a ficha do
+        // vinho engarrafado certificada nao esconde contentores por certificar).
+        // Os ja certificados vao a parte, so' para se ver porque nao estao disponiveis.
+        Map<Long, String> nomeVeg = new HashMap<>();
+        for (VinhoEngarrafado v : engarrafadoRepo.findAll()) nomeVeg.put(v.getId(), v.getNome());
         List<Map<String, Object>> contentores = new ArrayList<>();
+        List<Map<String, Object>> jaCertificados = new ArrayList<>();
         for (ContentorGarrafas c : garrafasRepo.findAllByOrderByNomeAsc()) {
-            if (c.getGarrafasAtuais() <= 0 || c.isCertificado()) continue;
-            if (c.getVinhoEngarrafadoId() != null && Boolean.TRUE.equals(engCertificado.get(c.getVinhoEngarrafadoId()))) continue;
-            contentores.add(linhaContentor(c.getId(), TipoEmbalagem.GARRAFA, c.getVinhoNome(), rotulos,
-                    c.getNome() + " · " + c.getLocalizacao() + " · " + c.getGarrafasAtuais() + " garrafas"));
+            if (c.getGarrafasAtuais() <= 0) continue;
+            String vinho = vinhoDoContentor(c.getVinhoNome(), c.getVinhoEngarrafadoId(), nomeVeg);
+            Map<String, Object> row = linhaContentor(c.getId(), TipoEmbalagem.GARRAFA, vinho, rotulos,
+                    c.getCodigo() + " · " + c.getNome() + " · " + c.getLocalizacao() + " · " + c.getGarrafasAtuais() + " garrafas");
+            if (c.isCertificado()) { row.put("certificacao", c.getCertificacaoCodigo()); jaCertificados.add(row); }
+            else contentores.add(row);
         }
         for (ContentorBagInBox c : bibRepo.findAllByOrderByNomeAsc()) {
-            if (c.getUnidadesAtuais() <= 0 || c.isCertificado()) continue;
-            if (c.getVinhoEmbaladoId() != null && Boolean.TRUE.equals(engCertificado.get(c.getVinhoEmbaladoId()))) continue;
-            contentores.add(linhaContentor(c.getId(), TipoEmbalagem.BAG_IN_BOX, c.getVinhoNome(), rotulos,
-                    c.getNome() + " · " + c.getLocalizacao() + " · " + c.getUnidadesAtuais() + " unidades"));
+            if (c.getUnidadesAtuais() <= 0) continue;
+            String vinho = vinhoDoContentor(c.getVinhoNome(), c.getVinhoEmbaladoId(), nomeVeg);
+            Map<String, Object> row = linhaContentor(c.getId(), TipoEmbalagem.BAG_IN_BOX, vinho, rotulos,
+                    c.getCodigo() + " · " + c.getNome() + " · " + c.getLocalizacao() + " · " + c.getUnidadesAtuais() + " unidades");
+            if (c.isCertificado()) { row.put("certificacao", c.getCertificacaoCodigo()); jaCertificados.add(row); }
+            else contentores.add(row);
         }
+        model.addAttribute("contentoresJaCertificados", jaCertificados);
         model.addAttribute("contentoresDisponiveis", contentores);
         model.addAttribute("tiposEmbalagem", TipoEmbalagem.values());
+    }
+
+    /** O vinho do contentor: o nome que tem; se estiver vazio, o da ficha de vinho engarrafado. */
+    private static String vinhoDoContentor(String vinhoNome, Long vegId, Map<Long, String> nomeVeg) {
+        if (vinhoNome != null && !vinhoNome.isBlank()) return vinhoNome;
+        return vegId != null ? nomeVeg.get(vegId) : null;
     }
 
     private Map<String, Object> linhaContentor(Long id, TipoEmbalagem tipo, String vinho, Map<String, String> rotulos,
