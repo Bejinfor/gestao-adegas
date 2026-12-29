@@ -189,6 +189,27 @@ public class Mosto extends BaseEntity {
     public LocalDateTime getDataProducao() { return dataProducao; }
     public void setDataProducao(LocalDateTime dataProducao) { this.dataProducao = dataProducao; }
 
+    /**
+     * O vinho de um recipiente: a ficha mais antiga que ainda tem litros, ou
+     * seja o primeiro vinho que la' entrou depois de ter ficado vazio. E' com
+     * esse nome que fica o que la' se juntar (atestos), ate' esvaziar.
+     */
+    public static Mosto primeiroComLitros(java.util.List<Mosto> fichas) {
+        Mosto melhor = null;
+        for (Mosto m : fichas) {
+            if (m.getLitros() == null || m.getLitros().signum() <= 0) continue;
+            if (melhor == null || antes(m, melhor)) melhor = m;
+        }
+        return melhor;
+    }
+
+    private static boolean antes(Mosto a, Mosto b) {
+        java.time.LocalDateTime da = a.getDataProducao() != null ? a.getDataProducao() : a.getDataCriacao();
+        java.time.LocalDateTime db = b.getDataProducao() != null ? b.getDataProducao() : b.getDataCriacao();
+        if (da != null && db != null && !da.equals(db)) return da.isBefore(db);
+        return a.getId() != null && b.getId() != null && a.getId() < b.getId();
+    }
+
     /** Identificacao da talha/deposito onde o mosto se encontra. */
     @Transient
     public String getLocalizacao() {

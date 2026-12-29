@@ -110,7 +110,11 @@ public class AtestoService {
                 ? mostoRepo.findById(a.getMostoOrigemId()).map(Mosto::getVinhoNome).orElse(null) : null;
         String proc = "Atesto " + a.getCodigo();
         movimentos.recipiente(tOrig, dOrig, saiuDaOrigem.negate(), proc, "Saída para " + nomeDestino, vinho);
-        movimentos.recipiente(tDest, dDest, litros, proc, "Entrada vinda de " + nomeOrigem, vinho);
+        // No destino regista-se o vinho que entrou, e com que vinho ficou misturado.
+        String assumido = a.getVinhoDestinoNome();
+        String entrada = "Entrada vinda de " + nomeOrigem
+                + (vinho != null && assumido != null && !vinho.equals(assumido) ? " — " + vinho + " misturado em " + assumido : "");
+        movimentos.recipiente(tDest, dDest, litros, proc, entrada, vinho);
 
         a.setEstado(EstadoProcesso.FECHADO);
         if (a.getDataHoraFim() == null) a.setDataHoraFim(LocalDateTime.now());
@@ -181,13 +185,12 @@ public class AtestoService {
 
         String nome = origem.getVinhoNome();
         List<Mosto> noDestino = tDest != null ? mostoRepo.findByTalhaId(tDest.getId()) : mostoRepo.findByDepositoId(dDest.getId());
-        Mosto destino = null;
-        for (Mosto m : noDestino) {
-            if (m.getId() != null && m.getId().equals(origem.getId())) continue;
-            boolean mesmoVinho = nome != null ? nome.equals(m.getVinhoNome())
-                    : (m.getVinhoNome() == null && m.getEstado() == origem.getEstado());
-            if (mesmoVinho) { destino = m; break; }
-        }
+        Long idOrigem = origem.getId();
+        noDestino.removeIf(m -> m.getId() != null && m.getId().equals(idOrigem));
+        // O que entra mistura-se com o que la' esta e fica com o nome do primeiro
+        // vinho que entrou desde que o destino ficou vazio. Se estava vazio, o
+        // processo comeca de novo com o vinho que entra.
+        Mosto destino = Mosto.primeiroComLitros(noDestino);
         boolean criado = false;
         if (destino == null) {
             destino = new Mosto();
@@ -207,6 +210,8 @@ public class AtestoService {
         destino.setLitros(vol(destino.getLitros()).add(aMover));
         mostoRepo.save(destino);
 
+        a.setVinhoNome(nome);
+        a.setVinhoDestinoNome(destino.getVinhoNome());
         a.setMostoOrigemId(origem.getId());
         a.setMostoDestinoId(destino.getId());
         a.setDestinoCriado(criado);

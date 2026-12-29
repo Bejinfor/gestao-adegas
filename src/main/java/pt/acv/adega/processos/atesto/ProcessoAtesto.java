@@ -59,6 +59,13 @@ public class ProcessoAtesto extends Processo {
     @Column(name = "vinho_nome", length = 160)
     private String vinhoNome;
 
+    /** Vinho com que fica o que entrou no destino (o que la' estava; ou o da origem, se estava vazio). */
+    @Column(name = "vinho_destino_nome", length = 160)
+    private String vinhoDestinoNome;
+
+    public String getVinhoDestinoNome() { return vinhoDestinoNome; }
+    public void setVinhoDestinoNome(String vinhoDestinoNome) { this.vinhoDestinoNome = vinhoDestinoNome; }
+
     /**
      * Que fichas de mosto foram mexidas ao fechar, para o reabrir saber
      * desfazer: de onde saiu o vinho, para onde foi, e se essa do destino foi

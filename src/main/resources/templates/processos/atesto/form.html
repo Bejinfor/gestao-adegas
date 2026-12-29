@@ -61,12 +61,20 @@
             </div>
             <div class="col-md-5">
                 <label class="form-label">Destino — recipiente a atestar (mesma adega) *</label>
-                <select class="form-select" th:field="*{destinoRef}" th:attr="data-sel=*{destinoRef}" required>
+                <select class="form-select" th:field="*{destinoRef}" th:attr="data-sel=*{destinoRef}" required
+                        onchange="mostrarVinhoAssumido()">
                     <option value="">—</option>
                     <option th:if="${atesto.destinoRef != null and !#strings.isEmpty(atesto.destinoRef)}"
                             th:value="*{destinoRef}" th:text="*{destinoDescricao}"></option>
                 </select>
                 <div class="form-text">Recipientes disponíveis na mesma adega (cheios a <span class="text-danger">vermelho</span>).</div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Vinho que vai assumir no destino</label>
+                <input type="text" class="form-control" id="at-vinho-assumido" readonly tabindex="-1"
+                       th:value="*{vinhoDestinoNome}" placeholder="Escolha o destino">
+                <div class="form-text">O que entra mistura-se com o que lá está e fica com o nome desse vinho
+                    (o primeiro que entrou desde que ficou vazio). Se estiver vazio, fica com o vinho que entra.</div>
             </div>
 
             <div class="col-md-3">
@@ -150,6 +158,20 @@
         });
         destino.innerHTML = html;
         if (guardado) { destino.value = guardado; if (destino.value === guardado) destino.dataset.sel = ''; }
+        mostrarVinhoAssumido();
+    }
+
+    /** Mostra (sem deixar alterar) o vinho com que fica o que entrar no destino. */
+    function mostrarVinhoAssumido() {
+        const adega = adegaSel();
+        const ref = document.querySelector('[name="destinoRef"]').value;
+        const campo = document.getElementById('at-vinho-assumido');
+        if (!ref) { campo.value = ''; return; }
+        const r = ((adega && destinosPorAdega[adega]) || []).find(function (x) { return x.ref === ref; });
+        if (r && r.vinho) { campo.value = r.vinho; return; }
+        const v = document.getElementById('at-vinho');
+        const nomeOrigem = v && v.selectedIndex > 0 ? v.options[v.selectedIndex].text : '';
+        campo.value = nomeOrigem ? nomeOrigem + ' (destino vazio — fica com o vinho que entra)' : '(destino vazio — fica com o vinho que entra)';
     }
 
     // Sem isto, ao editar um atesto os seletores ficavam vazios: nada era

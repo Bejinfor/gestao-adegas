@@ -293,18 +293,29 @@ public class AtestoController {
 
     /** Recipientes (talhas + depósitos) de cada adega, para o destino do atesto. */
     private Map<Long, List<Map<String, Object>>> destinosPorAdega() {
+        // O vinho que cada recipiente tem (o primeiro desde que ficou vazio).
+        Map<Long, List<Mosto>> porTalha = new HashMap<>();
+        Map<Long, List<Mosto>> porDeposito = new HashMap<>();
+        for (Mosto m : mostoRepo.findAll()) {
+            if (m.getTalha() != null) porTalha.computeIfAbsent(m.getTalha().getId(), k -> new ArrayList<>()).add(m);
+            else if (m.getDeposito() != null) porDeposito.computeIfAbsent(m.getDeposito().getId(), k -> new ArrayList<>()).add(m);
+        }
         Map<Long, List<Map<String, Object>>> out = new LinkedHashMap<>();
         talhaRepo.findAllByOrderByIdentificacaoAsc().forEach(t -> {
             if (t.getAdega() == null) return;
-            out.computeIfAbsent(t.getAdega().getId(), k -> new ArrayList<>())
-                    .add(recipiente("TALHA:" + t.getId(), "Talha " + t.getIdentificacao(),
-                            t.getCapacidadeLitros(), t.getVolumeAtualLitros()));
+            Map<String, Object> r = recipiente("TALHA:" + t.getId(), "Talha " + t.getIdentificacao(),
+                    t.getCapacidadeLitros(), t.getVolumeAtualLitros());
+            Mosto atual = Mosto.primeiroComLitros(porTalha.getOrDefault(t.getId(), List.of()));
+            r.put("vinho", atual != null ? atual.getVinhoNome() : null);
+            out.computeIfAbsent(t.getAdega().getId(), k -> new ArrayList<>()).add(r);
         });
         depositoRepo.findAllByOrderByIdentificacaoAsc().forEach(d -> {
             if (d.getAdega() == null) return;
-            out.computeIfAbsent(d.getAdega().getId(), k -> new ArrayList<>())
-                    .add(recipiente("DEPOSITO:" + d.getId(), "Depósito " + d.getIdentificacao(),
-                            d.getCapacidadeLitros(), d.getVolumeAtualLitros()));
+            Map<String, Object> r = recipiente("DEPOSITO:" + d.getId(), "Depósito " + d.getIdentificacao(),
+                    d.getCapacidadeLitros(), d.getVolumeAtualLitros());
+            Mosto atual = Mosto.primeiroComLitros(porDeposito.getOrDefault(d.getId(), List.of()));
+            r.put("vinho", atual != null ? atual.getVinhoNome() : null);
+            out.computeIfAbsent(d.getAdega().getId(), k -> new ArrayList<>()).add(r);
         });
         return out;
     }
